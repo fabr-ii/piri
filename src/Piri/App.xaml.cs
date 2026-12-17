@@ -23,7 +23,33 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        // Sicherheitsnetz: Ein Fehler irgendwo soll Piri nicht abstürzen lassen,
+        // sondern landet in %LOCALAPPDATA%\Piri\fehler.log.
+        DispatcherUnhandledException += (_, args) =>
+        {
+            LogError(args.Exception);
+            args.Handled = true;
+        };
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            LogError(args.Exception);
+            args.SetObserved();
+        };
         base.OnStartup(e);
+    }
+
+    private static void LogError(System.Exception ex)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(Settings.Folder);
+            System.IO.File.AppendAllText(System.IO.Path.Combine(Settings.Folder, "fehler.log"),
+                $"{System.DateTime.Now:yyyy-MM-dd HH:mm:ss}  {ex}\n\n");
+        }
+        catch
+        {
+            // Wenn nicht mal das geht, eben nicht.
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

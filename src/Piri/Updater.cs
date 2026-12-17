@@ -20,11 +20,13 @@ namespace Piri;
 /// </summary>
 internal static class Updater
 {
-    private static readonly HttpClient Api = CreateClient(TimeSpan.FromSeconds(15));
-    private static readonly HttpClient Download = CreateClient(TimeSpan.FromMinutes(10));
-
+    // Reihenfolge wichtig: Current muss VOR den HttpClients stehen, die es benutzen
+    // (statische Felder werden von oben nach unten angelegt).
     public static Version Current { get; } =
         Updates.Normalize(Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0));
+
+    private static readonly HttpClient Api = CreateClient(TimeSpan.FromSeconds(15));
+    private static readonly HttpClient Download = CreateClient(TimeSpan.FromMinutes(10));
 
     public static string InstallFolder => AppContext.BaseDirectory.TrimEnd('\\', '/');
 
