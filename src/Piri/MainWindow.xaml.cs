@@ -26,6 +26,13 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _secondTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly Random _random = new();
     private readonly SystemMonitor _monitor = new();
+    private readonly ProcessSampler _processes = new();
+    private readonly TemperatureReader _temps = new();
+    private readonly SuggestionEngine _suggestions = new();
+    private Suggestion? _openQuestion;
+    private int _tick;
+    private double? _tempFolderGb;
+    private double? _cpuTemp, _gpuTemp;
     private readonly Dictionary<string, BitmapSource> _frames = new();
     private Forms.NotifyIcon? _tray;
     private bool _readingStats;
@@ -110,6 +117,7 @@ public partial class MainWindow : Window
         CompositionTarget.Rendering -= OnFrame;
         _secondTimer.Stop();
         _monitor.Dispose();
+        _temps.Dispose();
         if (_tray != null)
         {
             _tray.Visible = false;
@@ -195,7 +203,8 @@ public partial class MainWindow : Window
         _bubbleTimeLeft -= dt;
         if (_bubbleTimeLeft <= 0)
         {
-            Bubble.Visibility = Visibility.Collapsed;
+            if (_openQuestion != null) AnswerQuestion(false, timedOut: true);
+            else Bubble.Visibility = Visibility.Collapsed;
             return;
         }
 
@@ -213,6 +222,8 @@ public partial class MainWindow : Window
         BellyClock.Text = DateTime.Now.ToString("HH:mm");
 
         await RefreshStatsAsync();
+        _tick++;
+        if (_tick % 5 == 0) await CheckForSuggestionsAsync();
 
         var announcement = _clock.Check(DateTime.Now);
         if (announcement != null)
@@ -230,6 +241,7 @@ public partial class MainWindow : Window
         {
             // Messen im Hintergrund, damit Piri nie ruckelt.
             var stats = await Task.Run(_monitor.Read);
+            _lastStats = stats;
             SetBar(CpuBar, stats.CpuPercent);
             SetBar(RamBar, stats.RamPercent);
             SetBar(GpuBar, stats.GpuPercent ?? 0);
@@ -249,6 +261,88 @@ public partial class MainWindow : Window
         }
     }
 
+    private SystemStats? _lastStats;
+
+    /// <summary>Alle 5 Sekunden: Programme messen, Temperaturen lesen und ggf. etwas vorschlagen.</summary>
+    private async Task CheckForSuggestionsAsync()
+    {
+        if (_lastStats is not { } stats || _checking) return;
+        _checking = true;
+        try
+        {
+            var refreshTemp = _tick % 600 == 5;   // Temp-Ordner nur alle 10 Minuten messen
+            var (programs, temps, tempGb) = await Task.Run(() =>
+                (_processes.Sample(), _temps.Read(), refreshTemp ? PiriActions.TempFolderSizeGb() : (double?)null));
+            (_cpuTemp, _gpuTemp) = temps;
+            if (tempGb != null) _tempFolderGb = tempGb;
+            TempText.Text = $"CPU {Fmt(_cpuTemp)}  GPU {Fmt(_gpuTemp)}";
+
+            if (_openQuestion != null || _sleeping) return;
+            var suggestion = _suggestions.Evaluate(new MonitorSnapshot(DateTime.Now, stats, programs, _cpuTemp, _gpuTemp, _tempFolderGb));
+            if (suggestion != null) Ask(suggestion);
+        }
+        catch
+        {
+            // Beim Messen soll Piri nie abstürzen.
+        }
+        finally
+        {
+            _checking = false;
+        }
+
+        static string Fmt(double? t) => t is { } v ? $"{v:0}°" : "–";
+    }
+
+    private bool _checking;
+
+    /// <summary>Zeigt einen Vorschlag mit Ja/Nein (bzw. "Okay" bei reinen Hinweisen).</summary>
+    private void Ask(Suggestion suggestion)
+    {
+        WakeUp();
+        _openQuestion = suggestion;
+        _suggestions.MarkShown(suggestion, DateTime.Now);
+        var info = suggestion.Action == SuggestionAction.InfoOnly;
+        YesButton.Content = info ? "Okay" : "Ja";
+        NoButton.Visibility = info ? Visibility.Collapsed : Visibility.Visible;
+        BubbleButtons.Visibility = Visibility.Visible;
+        Say(suggestion.Text, 60);
+        BubbleButtons.Visibility = Visibility.Visible;
+    }
+
+    private void Yes_Click(object sender, RoutedEventArgs e) => AnswerQuestion(true);
+
+    private void No_Click(object sender, RoutedEventArgs e) => AnswerQuestion(false);
+
+    private void AnswerQuestion(bool yes, bool timedOut = false)
+    {
+        var q = _openQuestion;
+        _openQuestion = null;
+        BubbleButtons.Visibility = Visibility.Collapsed;
+        if (q == null) return;
+
+        if (timedOut)
+        {
+            Bubble.Visibility = Visibility.Collapsed;  // keine Antwort = nichts tun
+            return;
+        }
+
+        if (!yes)
+        {
+            _suggestions.MarkDeclined(q, DateTime.Now);
+            Say("Okay, ich lass es. Ich frag später nicht gleich wieder.", 4);
+            return;
+        }
+
+        if (q.Action == SuggestionAction.InfoOnly)
+        {
+            Bubble.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        Say("Mach ich…", 3);
+        Task.Run(() => PiriActions.Run(q)).ContinueWith(t => Dispatcher.Invoke(() => Say(t.Result, 6)));
+    }
+
     private static void SetBar(System.Windows.Shapes.Rectangle bar, double percent)
     {
         bar.Tag ??= bar.Fill;                      // Originalfarbe merken
@@ -259,6 +353,8 @@ public partial class MainWindow : Window
     /// <summary>Zeigt eine Sprechblase für <paramref name="seconds"/> Sekunden.</summary>
     public void Say(string text, double seconds = 5)
     {
+        if (_openQuestion != null && text != _openQuestion.Text) return;   // offene Frage nicht überschreiben
+        BubbleButtons.Visibility = Visibility.Collapsed;
         BubbleText.Text = text;
         Bubble.Visibility = Visibility.Visible;
         _bubbleTimeLeft = seconds;
@@ -289,6 +385,7 @@ public partial class MainWindow : Window
 
     private void Menu_Sleep(object sender, RoutedEventArgs e)
     {
+        if (_openQuestion != null) AnswerQuestion(false, timedOut: true);
         Bubble.Visibility = Visibility.Collapsed;
         _sleeping = true;
         Zzz.Visibility = Visibility.Visible;

@@ -27,6 +27,16 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 - Läuft ganz unten am Rand des Zweitbildschirms hin und her (für automatisch ausgeblendete Taskleiste; ohne Zweitbildschirm: Hauptbildschirm)
 - Sagt jede volle und halbe Stunde die Uhrzeit in einer Sprechblase
 - Linksklick: Piri sagt etwas · Rechtsklick: Menü (Uhrzeit, Schlafen, Beenden)
+- Zeigt CPU- und GPU-Temperatur (CPU-Temperatur meist nur, wenn Piri als Administrator gestartet wird)
+- Macht Vorschläge mit **Ja/Nein**-Knöpfen, z. B.:
+  - RAM fast voll → großes Programm sanft schließen (wie Klick aufs X, kein Abschießen)
+  - Programm zieht über eine Minute lang mehr als 50 % CPU → schließen?
+  - SSD unter 10 % frei → Datenträgerbereinigung öffnen?
+  - Temp-Ordner über 2 GB → Dateien älter als 2 Tage löschen?
+  - CPU ab 90 °C / GPU ab 85 °C → Warnung
+- „Nein“ = 3 Stunden Ruhe für diesen Vorschlag; keine Antwort nach 60 s = es passiert nichts
+- Windows-Systemprogramme, Virenschutz und Piri selbst werden nie vorgeschlagen
+- Jede ausgeführte Aktion steht in `%LOCALAPPDATA%\Piri\aktionen.log`
 - Stiehlt nie den Fokus
 
 ## Grundregel
@@ -38,7 +48,7 @@ Piri macht **nie** etwas an deinem PC ohne deine ausdrückliche Bestätigung. Er
 1. ✅ Repo, Pipeline, Grundgerüst
 2. ✅ Pixelart-Figur + PC-Anzeige (weitere Animationen wie Durst/Trinken/Mitwippen folgen mit den Extras)
 
-3. PC-Überwachung (CPU, RAM, GPU, Temperaturen, Festplatte) mit Vorschlägen + Bestätigung
+3. ✅ PC-Überwachung mit Vorschlägen + Bestätigung
 4. Extras: Spotify „läuft gerade“, Wetter, Trink-Erinnerung alle 2 h, Claude-Hilfe auf Nachfrage
 
 ## Aufbau
