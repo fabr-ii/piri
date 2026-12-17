@@ -94,7 +94,7 @@ def hair_and_head(cv, mood, look=(0, 0)):
             hair[(x, y)] = "H"
     for side in (range(10, 13), range(28, 31)):   # Seitensträhnen bis zum Kinn
         for x in side:
-            for y in range(13, 23 - (1 if x in (10, 30) else 0)):
+            for y in range(13, 26 - (1 if x in (10, 30) else 0)):
                 hair[(x, y)] = "h" if x < 20 else "H"
     cv.shape(hair, None)
     # Sternspange
@@ -129,6 +129,11 @@ def draw_standing(mood="normal", legs=0, staff_dx=0, look=(0, 0), note=None):
     # Stab hinter dem Körper
     if mood != "drink":
         staff(cv, 31 + staff_dx, 13, 37)
+    # lange, offene Haare hinter dem Rücken (bis zur Hüfte)
+    back = {}
+    for p in polygon([(11, 14), (29, 14), (31, 31), (28, 33), (24, 32), (20, 33), (16, 32), (12, 33), (9, 31)]):
+        back[p] = "h" if p[0] < 14 or p[1] > 30 else "H"
+    cv.shape(back, None)
     # Stiefel
     if mood == "held":
         for fx in (17, 23):
@@ -200,6 +205,9 @@ def draw_sleeping(breath=0):
     # Körper bäuchlings unter dem Umhang
     cv.shape(ellipse(24, 29, 8, 3.6, cloak), None)
     cv.shape({(x, 32): "T" for x in range(18, 31)}, None, outline=False)
+    # lange Haare fallen über den Rücken
+    flow = {p: ("h" if p[1] >= 27 else "H") for p in polygon([(18, 22), (24, 24), (29, 27), (27, 29), (22, 28), (18, 27)])}
+    cv.shape(flow, None)
     # Arme unter dem Kopf verschränkt
     cv.shape(colored(ellipse(16, 30, 5, 1.6), "N"), None)
     cv.shape({p: "F" for p in ellipse(12, 30, 1.4, 1.1)} | {p: "F" for p in ellipse(19, 30.5, 1.4, 1.1)}, None)
