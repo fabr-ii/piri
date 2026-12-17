@@ -17,6 +17,23 @@ env:
   PIRI_VERSION: 0.2.${{ github.run_number }}
 
 jobs:
+  # Piris Logik (Piri.Core) ist nicht an Windows gebunden: Tests laufen auf allen drei Systemen.
+  core-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Test Piri.Core
+        run: dotnet test tests/Piri.Core.Tests -c Release
+
   build:
     runs-on: windows-latest
     steps:
