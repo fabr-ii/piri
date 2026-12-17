@@ -8,94 +8,103 @@
         Topmost="True"
         ShowInTaskbar="False"
         ResizeMode="NoResize"
-        Width="800" Height="240">
+        UseLayoutRounding="True"
+        Width="800" Height="300">
 
-    <!-- Durchsichtige Fläche: Klicks gehen dort durch, nur Piri und die Sprechblase sind anklickbar. -->
+    <Window.Resources>
+        <Style x:Key="StatLabel" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#E6DCFA"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="StatValue" TargetType="TextBlock" BasedOn="{StaticResource StatLabel}">
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+        </Style>
+        <Style x:Key="BarBack" TargetType="Border">
+            <Setter Property="Width" Value="60"/>
+            <Setter Property="Height" Value="6"/>
+            <Setter Property="Background" Value="#3D3354"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <!-- Durchsichtige Fläche: Klicks gehen dort durch. Nur Piri, die Anzeige und die Sprechblase sind "echt". -->
     <Canvas x:Name="Stage">
 
-        <!-- Sprechblase -->
+        <!-- Sprechblase (Pixel-Look: eckig, dicker Rand) -->
         <Border x:Name="Bubble" Visibility="Collapsed" MaxWidth="260"
-                Background="#F2FFF8E7" BorderBrush="#3A2E5C" BorderThickness="2"
-                CornerRadius="14" Padding="12,8">
-            <Border.Effect>
-                <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.35"/>
-            </Border.Effect>
-            <TextBlock x:Name="BubbleText" TextWrapping="Wrap" FontSize="14"
-                       FontFamily="Segoe UI Rounded, Segoe UI" Foreground="#2A2140"/>
+                Background="#FFFFF8E7" BorderBrush="#2A1E3A" BorderThickness="3" Padding="10,6">
+            <TextBlock x:Name="BubbleText" TextWrapping="Wrap" FontSize="13"
+                       FontFamily="Consolas" Foreground="#2A1E3A"/>
         </Border>
 
-        <!-- Piri (Platzhalter aus Vektorformen, wird in Schritt 2 durch die fertige Figur ersetzt) -->
-        <Canvas x:Name="PiriSprite" Width="96" Height="120" Cursor="Hand" Background="Transparent"
-                RenderTransformOrigin="0.5,0.5" MouseLeftButtonUp="Piri_Click">
-            <Canvas.RenderTransform>
+        <!-- Dauerhafte PC-Anzeige über Piri -->
+        <Border x:Name="StatsPanel" Background="#E61B1430" BorderBrush="#8E7CC3" BorderThickness="2" Padding="6,4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="15"/>
+                    <RowDefinition Height="15"/>
+                    <RowDefinition Height="15"/>
+                    <RowDefinition Height="15"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="CPU" Style="{StaticResource StatLabel}"/>
+                <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource BarBack}">
+                    <Rectangle x:Name="CpuBar" HorizontalAlignment="Left" Width="0" Fill="#7FFFE0"/>
+                </Border>
+                <TextBlock Grid.Row="0" Grid.Column="2" x:Name="CpuText" Text="…" Style="{StaticResource StatValue}"/>
+
+                <TextBlock Grid.Row="1" Text="RAM" Style="{StaticResource StatLabel}"/>
+                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource BarBack}">
+                    <Rectangle x:Name="RamBar" HorizontalAlignment="Left" Width="0" Fill="#B9A7E0"/>
+                </Border>
+                <TextBlock Grid.Row="1" Grid.Column="2" x:Name="RamText" Text="…" Style="{StaticResource StatValue}"/>
+
+                <TextBlock Grid.Row="2" Text="GPU" Style="{StaticResource StatLabel}"/>
+                <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource BarBack}">
+                    <Rectangle x:Name="GpuBar" HorizontalAlignment="Left" Width="0" Fill="#F49AC1"/>
+                </Border>
+                <TextBlock Grid.Row="2" Grid.Column="2" x:Name="GpuText" Text="…" Style="{StaticResource StatValue}"/>
+
+                <TextBlock Grid.Row="3" Text="SSD" Style="{StaticResource StatLabel}"/>
+                <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource BarBack}">
+                    <Rectangle x:Name="DiskBar" HorizontalAlignment="Left" Width="0" Fill="#FFE27A"/>
+                </Border>
+                <TextBlock Grid.Row="3" Grid.Column="2" x:Name="DiskText" Text="…" Style="{StaticResource StatValue}"/>
+            </Grid>
+        </Border>
+
+        <!-- Piri: Pixelart, scharf skaliert (4 Bildschirmpixel pro Sprite-Pixel) -->
+        <Image x:Name="PiriSprite" Width="96" Height="112" Cursor="Hand" Stretch="Fill"
+               RenderOptions.BitmapScalingMode="NearestNeighbor"
+               RenderTransformOrigin="0.5,0.5" MouseLeftButtonUp="Piri_Click">
+            <Image.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="FlipTransform" ScaleX="1"/>
                     <TranslateTransform x:Name="BobTransform"/>
                 </TransformGroup>
-            </Canvas.RenderTransform>
-            <Canvas.ContextMenu>
+            </Image.RenderTransform>
+            <Image.ContextMenu>
                 <ContextMenu>
                     <MenuItem Header="Wie spät ist es?" Click="Menu_Time"/>
                     <MenuItem Header="Schlaf jetzt" Click="Menu_Sleep"/>
                     <Separator/>
                     <MenuItem Header="Piri beenden" Click="Menu_Exit"/>
                 </ContextMenu>
-            </Canvas.ContextMenu>
+            </Image.ContextMenu>
+        </Image>
 
-            <!-- Laterne mit Glühwürmchen -->
-            <Line X1="10" Y1="62" X2="10" Y2="74" Stroke="#6B5A3A" StrokeThickness="2"/>
-            <Rectangle Canvas.Left="2" Canvas.Top="74" Width="16" Height="20" RadiusX="4" RadiusY="4"
-                       Fill="#55FFE9A8" Stroke="#6B5A3A" StrokeThickness="2"/>
-            <Ellipse x:Name="Firefly" Canvas.Left="6" Canvas.Top="80" Width="8" Height="8" Fill="#FFE27A">
-                <Ellipse.Effect>
-                    <DropShadowEffect Color="#FFE27A" BlurRadius="14" ShadowDepth="0" Opacity="1"/>
-                </Ellipse.Effect>
-            </Ellipse>
-
-            <!-- Schwanz -->
-            <Path Data="M 78,100 C 96,96 96,80 88,74" Stroke="#2B2442" StrokeThickness="5"
-                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-
-            <!-- Füße -->
-            <Ellipse Canvas.Left="32" Canvas.Top="108" Width="14" Height="9" Fill="#2B2442"/>
-            <Ellipse Canvas.Left="54" Canvas.Top="108" Width="14" Height="9" Fill="#2B2442"/>
-
-            <!-- Körper -->
-            <Ellipse Canvas.Left="20" Canvas.Top="44" Width="60" Height="68" Fill="#2B2442"/>
-            <Ellipse Canvas.Left="32" Canvas.Top="70" Width="36" Height="36" Fill="#3B3358"/>
-
-            <!-- Ohren -->
-            <Path Data="M 24,52 L 12,38 L 34,44 Z" Fill="#2B2442"/>
-            <Path Data="M 76,52 L 88,38 L 66,44 Z" Fill="#2B2442"/>
-
-            <!-- Kopf -->
-            <Ellipse Canvas.Left="22" Canvas.Top="32" Width="56" Height="50" Fill="#2B2442"/>
-
-            <!-- Leuchtende Augen -->
-            <Canvas x:Name="Eyes">
-                <Canvas.RenderTransform>
-                    <ScaleTransform x:Name="BlinkTransform" CenterY="56"/>
-                </Canvas.RenderTransform>
-                <Ellipse Canvas.Left="31" Canvas.Top="46" Width="16" Height="20" Fill="#C9FFF1">
-                    <Ellipse.Effect>
-                        <DropShadowEffect Color="#7FFFE0" BlurRadius="12" ShadowDepth="0" Opacity="0.9"/>
-                    </Ellipse.Effect>
-                </Ellipse>
-                <Ellipse Canvas.Left="53" Canvas.Top="46" Width="16" Height="20" Fill="#C9FFF1">
-                    <Ellipse.Effect>
-                        <DropShadowEffect Color="#7FFFE0" BlurRadius="12" ShadowDepth="0" Opacity="0.9"/>
-                    </Ellipse.Effect>
-                </Ellipse>
-            </Canvas>
-
-            <!-- Schlafmütze (eigenes Design: Teal mit Mond-Bommel) -->
-            <Path Data="M 22,40 C 30,14 60,6 74,20 C 82,28 92,18 96,30 L 78,40 Z" Fill="#2F8C8A"/>
-            <Rectangle Canvas.Left="20" Canvas.Top="34" Width="60" Height="9" RadiusX="4" RadiusY="4" Fill="#F3E6C4"/>
-            <Path Data="M 94,22 A 7,7 0 1 0 98,34 A 5,5 0 1 1 94,22 Z" Fill="#FFE27A"/>
-
-            <!-- Schlaf-Zs (nur sichtbar, wenn Piri schläft) -->
-            <TextBlock x:Name="Zzz" Canvas.Left="70" Canvas.Top="-6" Text="z Z" FontSize="16"
-                       FontWeight="Bold" Foreground="#C9FFF1" Visibility="Collapsed"/>
-        </Canvas>
+        <TextBlock x:Name="Zzz" Text="z Z" FontSize="16" FontFamily="Consolas" FontWeight="Bold"
+                   Foreground="#FFE27A" Visibility="Collapsed"/>
     </Canvas>
 </Window>

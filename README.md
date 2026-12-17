@@ -3,8 +3,11 @@
 Piri ist ein kleiner, verschlafener Desktop-Begleiter für Windows. Er läuft auf dem Zweitbildschirm
 hin und her, sagt jede halbe Stunde die Uhrzeit an und soll bald den PC überwachen.
 
-> Piri ist eine eigene Figur. Die Stimmung ist von gemütlichen Nachtwesen inspiriert,
-> Name, Form und Design sind aber eigenständig.
+![Piri](docs/piri-frames.png)
+
+> Piri ist eine eigene Figur: ein kleines, flauschiges Nachtfalter-Wesen mit leuchtenden Fühlern.
+> Die Pixelart steht als Text in `src/Piri.Core/Sprites/piri.txt` (ein Zeichen = ein Pixel).
+> Vorschau neu erzeugen: `python tools/sprite_preview.py src/Piri.Core/Sprites/piri.txt docs/piri-frames.png`
 
 ## Piri starten
 
@@ -16,10 +19,12 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 
 ## Was Piri schon kann
 
-- Läuft am unteren Rand des Zweitbildschirms hin und her (ohne Zweitbildschirm: Hauptbildschirm)
+- Pixelart-Figur mit Lauf-, Blinzel- und Schlaf-Animation
+- Zeigt über sich dauerhaft CPU, RAM, GPU und freien SSD-Platz (Balken werden bei über 90 % rot)
+- Läuft ganz unten am Rand des Zweitbildschirms hin und her (für automatisch ausgeblendete Taskleiste; ohne Zweitbildschirm: Hauptbildschirm)
 - Sagt jede volle und halbe Stunde die Uhrzeit in einer Sprechblase
 - Linksklick: Piri sagt etwas · Rechtsklick: Menü (Uhrzeit, Schlafen, Beenden)
-- Blinzelt, atmet und hüpft beim Laufen; stiehlt nie den Fokus
+- Stiehlt nie den Fokus
 
 ## Grundregel
 
@@ -28,7 +33,8 @@ Piri macht **nie** etwas an deinem PC ohne deine ausdrückliche Bestätigung. Er
 ## Plan
 
 1. ✅ Repo, Pipeline, Grundgerüst
-2. Eigene Figur mit Animationen (Laufen, Idle, Schlafen, Durst, Trinken, Mitwippen)
+2. ✅ Pixelart-Figur + PC-Anzeige (weitere Animationen wie Durst/Trinken/Mitwippen folgen mit den Extras)
+
 3. PC-Überwachung (CPU, RAM, GPU, Temperaturen, Festplatte) mit Vorschlägen + Bestätigung
 4. Extras: Spotify „läuft gerade“, Wetter, Trink-Erinnerung alle 2 h, Claude-Hilfe auf Nachfrage
 

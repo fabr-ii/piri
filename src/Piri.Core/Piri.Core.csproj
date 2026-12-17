@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Sprites\piri.txt" LogicalName="Piri.Core.Sprites.piri.txt" />
+  </ItemGroup>
+
 </Project>
