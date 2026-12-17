@@ -1,0 +1,101 @@
+<Window x:Class="Piri.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Piri"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="{x:Null}"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Width="800" Height="240">
+
+    <!-- Durchsichtige Fläche: Klicks gehen dort durch, nur Piri und die Sprechblase sind anklickbar. -->
+    <Canvas x:Name="Stage">
+
+        <!-- Sprechblase -->
+        <Border x:Name="Bubble" Visibility="Collapsed" MaxWidth="260"
+                Background="#F2FFF8E7" BorderBrush="#3A2E5C" BorderThickness="2"
+                CornerRadius="14" Padding="12,8">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.35"/>
+            </Border.Effect>
+            <TextBlock x:Name="BubbleText" TextWrapping="Wrap" FontSize="14"
+                       FontFamily="Segoe UI Rounded, Segoe UI" Foreground="#2A2140"/>
+        </Border>
+
+        <!-- Piri (Platzhalter aus Vektorformen, wird in Schritt 2 durch die fertige Figur ersetzt) -->
+        <Canvas x:Name="PiriSprite" Width="96" Height="120" Cursor="Hand" Background="Transparent"
+                RenderTransformOrigin="0.5,0.5" MouseLeftButtonUp="Piri_Click">
+            <Canvas.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="FlipTransform" ScaleX="1"/>
+                    <TranslateTransform x:Name="BobTransform"/>
+                </TransformGroup>
+            </Canvas.RenderTransform>
+            <Canvas.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Wie spät ist es?" Click="Menu_Time"/>
+                    <MenuItem Header="Schlaf jetzt" Click="Menu_Sleep"/>
+                    <Separator/>
+                    <MenuItem Header="Piri beenden" Click="Menu_Exit"/>
+                </ContextMenu>
+            </Canvas.ContextMenu>
+
+            <!-- Laterne mit Glühwürmchen -->
+            <Line X1="10" Y1="62" X2="10" Y2="74" Stroke="#6B5A3A" StrokeThickness="2"/>
+            <Rectangle Canvas.Left="2" Canvas.Top="74" Width="16" Height="20" RadiusX="4" RadiusY="4"
+                       Fill="#55FFE9A8" Stroke="#6B5A3A" StrokeThickness="2"/>
+            <Ellipse x:Name="Firefly" Canvas.Left="6" Canvas.Top="80" Width="8" Height="8" Fill="#FFE27A">
+                <Ellipse.Effect>
+                    <DropShadowEffect Color="#FFE27A" BlurRadius="14" ShadowDepth="0" Opacity="1"/>
+                </Ellipse.Effect>
+            </Ellipse>
+
+            <!-- Schwanz -->
+            <Path Data="M 78,100 C 96,96 96,80 88,74" Stroke="#2B2442" StrokeThickness="5"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+
+            <!-- Füße -->
+            <Ellipse Canvas.Left="32" Canvas.Top="108" Width="14" Height="9" Fill="#2B2442"/>
+            <Ellipse Canvas.Left="54" Canvas.Top="108" Width="14" Height="9" Fill="#2B2442"/>
+
+            <!-- Körper -->
+            <Ellipse Canvas.Left="20" Canvas.Top="44" Width="60" Height="68" Fill="#2B2442"/>
+            <Ellipse Canvas.Left="32" Canvas.Top="70" Width="36" Height="36" Fill="#3B3358"/>
+
+            <!-- Ohren -->
+            <Path Data="M 24,52 L 12,38 L 34,44 Z" Fill="#2B2442"/>
+            <Path Data="M 76,52 L 88,38 L 66,44 Z" Fill="#2B2442"/>
+
+            <!-- Kopf -->
+            <Ellipse Canvas.Left="22" Canvas.Top="32" Width="56" Height="50" Fill="#2B2442"/>
+
+            <!-- Leuchtende Augen -->
+            <Canvas x:Name="Eyes">
+                <Canvas.RenderTransform>
+                    <ScaleTransform x:Name="BlinkTransform" CenterY="56"/>
+                </Canvas.RenderTransform>
+                <Ellipse Canvas.Left="31" Canvas.Top="46" Width="16" Height="20" Fill="#C9FFF1">
+                    <Ellipse.Effect>
+                        <DropShadowEffect Color="#7FFFE0" BlurRadius="12" ShadowDepth="0" Opacity="0.9"/>
+                    </Ellipse.Effect>
+                </Ellipse>
+                <Ellipse Canvas.Left="53" Canvas.Top="46" Width="16" Height="20" Fill="#C9FFF1">
+                    <Ellipse.Effect>
+                        <DropShadowEffect Color="#7FFFE0" BlurRadius="12" ShadowDepth="0" Opacity="0.9"/>
+                    </Ellipse.Effect>
+                </Ellipse>
+            </Canvas>
+
+            <!-- Schlafmütze (eigenes Design: Teal mit Mond-Bommel) -->
+            <Path Data="M 22,40 C 30,14 60,6 74,20 C 82,28 92,18 96,30 L 78,40 Z" Fill="#2F8C8A"/>
+            <Rectangle Canvas.Left="20" Canvas.Top="34" Width="60" Height="9" RadiusX="4" RadiusY="4" Fill="#F3E6C4"/>
+            <Path Data="M 94,22 A 7,7 0 1 0 98,34 A 5,5 0 1 1 94,22 Z" Fill="#FFE27A"/>
+
+            <!-- Schlaf-Zs (nur sichtbar, wenn Piri schläft) -->
+            <TextBlock x:Name="Zzz" Canvas.Left="70" Canvas.Top="-6" Text="z Z" FontSize="16"
+                       FontWeight="Bold" Foreground="#C9FFF1" Visibility="Collapsed"/>
+        </Canvas>
+    </Canvas>
+</Window>
