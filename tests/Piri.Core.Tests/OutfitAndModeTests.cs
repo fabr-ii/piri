@@ -69,3 +69,31 @@ public class GameModeTests
     public void Exclusive_fullscreen_counts() =>
         Assert.True(GameModeDetector.IsFullscreen(new(0, 0, 0, 0), Screen, "", true));
 }
+
+public class GameModeFalsePositiveTests
+{
+    private static readonly GameModeDetector.Rect Screen = new(0, 0, 2560, 1440);
+
+    [Fact]
+    public void Maximized_browser_is_not_a_game() =>
+        // maximierte Fenster ragen wegen unsichtbarer Ränder 8 px über den Bildschirm
+        Assert.False(GameModeDetector.IsFullscreen(new(-8, -8, 2568, 1448), Screen, "Chrome_WidgetWin_1", false, isMaximized: true, hasCaption: true));
+
+    [Fact]
+    public void Window_with_title_bar_is_not_a_game() =>
+        Assert.False(GameModeDetector.IsFullscreen(new(0, 0, 2560, 1440), Screen, "Notepad", false, hasCaption: true));
+
+    [Fact]
+    public void Debouncer_needs_streak()
+    {
+        var d = new Debouncer(3);
+        Assert.False(d.Feed(true));
+        Assert.False(d.Feed(true));
+        Assert.True(d.Feed(true));
+        Assert.True(d.Feed(false));    // ein kurzer Ausreißer schaltet nicht zurück
+        Assert.True(d.Feed(true));
+        Assert.True(d.Feed(false));
+        Assert.True(d.Feed(false));
+        Assert.False(d.Feed(false));
+    }
+}

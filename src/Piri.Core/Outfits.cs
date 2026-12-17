@@ -49,12 +49,37 @@ public static class GameModeDetector
 
     public readonly record struct Rect(int Left, int Top, int Right, int Bottom);
 
-    /// <summary>Vollbild = Fenster bedeckt seinen ganzen Bildschirm und ist nicht der Desktop.</summary>
-    public static bool IsFullscreen(Rect window, Rect monitor, string windowClass, bool d3dFullscreen)
+    /// <summary>
+    /// Vollbild = Fenster bedeckt seinen ganzen Bildschirm, hat keinen Fensterrahmen und ist nicht nur maximiert.
+    /// Wichtig: Maximierte Fenster (Browser, Discord, …) sind wegen der unsichtbaren Ränder sogar etwas
+    /// größer als der Bildschirm – die dürfen NICHT als Spiel zählen.
+    /// </summary>
+    public static bool IsFullscreen(Rect window, Rect monitor, string windowClass, bool d3dFullscreen,
+                                    bool isMaximized = false, bool hasCaption = false)
     {
         if (d3dFullscreen) return true;                    // exklusives Vollbild laut Windows
         if (ShellClasses.Contains(windowClass)) return false;
+        if (isMaximized || hasCaption) return false;       // normales Programm-Fenster
         return window.Left <= monitor.Left && window.Top <= monitor.Top
             && window.Right >= monitor.Right && window.Bottom >= monitor.Bottom;
     }
+}
+
+/// <summary>Schaltet erst um, wenn der Zustand ein paar Prüfungen lang stabil ist (gegen kurzes Flackern).</summary>
+public sealed class Debouncer
+{
+    private readonly int _needed;
+    private int _streak;
+
+    public Debouncer(int neededInARow) => _needed = Math.Max(1, neededInARow);
+
+    public bool State { get; private set; }
+
+    public bool Feed(bool value)
+    {
+        if (value == State) { _streak = 0; return State; }
+        if (++_streak >= _needed) { State = value; _streak = 0; }
+        return State;
+    }
+}
 }

@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private readonly Settings _settings = Settings.Load();
     private readonly PiriState _state = PiriState.Load();
     private bool _gaming;
+    private readonly Debouncer _gameDebounce = new(3);   // 3 Prüfungen à 2 s = erst nach ~6 s umschalten
     private DateTime? _lastNightNag;
     private readonly MediaWatcher _media = new();
     private readonly WeatherService _weather = new();
@@ -282,7 +283,7 @@ public partial class MainWindow : Window
         await RefreshStatsAsync();
         _tick++;
 
-        if (_tick % 2 == 0) SetGaming(_settings.AutoGameMode && GameWatcher.IsGameRunning());
+        if (_tick % 2 == 0) SetGaming(_gameDebounce.Feed(_settings.AutoGameMode && GameWatcher.IsGameRunning()));
         if (_gaming)
         {
             // Im Spiel nur das Nötigste: Werte + Temperaturen, keine Animation, keine Prozess-Scans.
@@ -480,7 +481,7 @@ public partial class MainWindow : Window
     {
         if (!_gaming || _lastStats is not { } s) return;
         string T(double? t) => t is { } v ? $" {v:0}°" : "";
-        GameLine.Text = $"🎮 CPU {s.CpuText}{T(_cpuTemp)} · GPU {s.GpuText}{T(_gpuTemp)} · RAM {s.RamPercent:0}%";
+        GameLine.Text = $"🎮 {GameWatcher.LastProgram ?? "Vollbild"} · CPU {s.CpuText}{T(_cpuTemp)} · GPU {s.GpuText}{T(_gpuTemp)} · RAM {s.RamPercent:0}%";
         PlacePanel(ActualHeight - PiriHost.Height - GroundMargin);
 
         // Hitzewarnung bleibt auch im Spiel an.
