@@ -275,10 +275,26 @@ public partial class MainWindow : Window
         }
 
         Bubble.UpdateLayout();
-        var left = _walk.X + PiriHost.Width / 2 - Bubble.ActualWidth / 2;
-        left = Math.Clamp(left, 0, Math.Max(0, ActualWidth - Bubble.ActualWidth));
+        var maxLeft = Math.Max(0, ActualWidth - Bubble.ActualWidth);
+        var top = aboveY - Bubble.ActualHeight - 6;
+        double left;
+        if (top >= 0)
+        {
+            // Normalfall: Blase sitzt über der Anzeige
+            left = Math.Clamp(_walk.X + PiriHost.Width / 2 - Bubble.ActualWidth / 2, 0, maxLeft);
+        }
+        else
+        {
+            // Kein Platz nach oben: Blase neben die Anzeige setzen, damit sie nichts verdeckt
+            var panelLeft = Canvas.GetLeft(StatsPanel);
+            var panelRight = panelLeft + StatsPanel.ActualWidth;
+            left = panelRight + 6 + Bubble.ActualWidth <= ActualWidth
+                ? panelRight + 6
+                : Math.Max(0, panelLeft - 6 - Bubble.ActualWidth);
+            top = Math.Max(0, Canvas.GetTop(PiriHost) + PiriHost.Height - Bubble.ActualHeight);
+        }
         Canvas.SetLeft(Bubble, left);
-        Canvas.SetTop(Bubble, Math.Max(0, aboveY - Bubble.ActualHeight - 6));
+        Canvas.SetTop(Bubble, top);
     }
 
     // ---------- Verhalten ----------
