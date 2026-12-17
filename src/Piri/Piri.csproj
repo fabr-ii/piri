@@ -11,6 +11,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Icon der Piri.exe (erzeugt mit tools/make_icon.py) -->
+    <ApplicationIcon>piri.ico</ApplicationIcon>
     <AssemblyName>Piri</AssemblyName>
     <RootNamespace>Piri</RootNamespace>
     <Version>0.1.0</Version>
@@ -22,6 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="piri.ico" />
     <Resource Include="SkinTemplate\*.png" />
     <Resource Include="SkinTemplate\Lumi\*" />
   </ItemGroup>

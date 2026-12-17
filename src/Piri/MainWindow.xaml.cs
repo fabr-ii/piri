@@ -136,6 +136,20 @@ public partial class MainWindow : Window
 
     private void UpdateBounds() => _walk.SetBounds(0, Math.Max(0, ActualWidth - PiriHost.Width));
 
+    /// <summary>Piri als kleines Tray-Icon (16 px, bzw. passend zur Windows-Skalierung).</summary>
+    private static System.Drawing.Icon LoadTrayIcon()
+    {
+        try
+        {
+            using var stream = Application.GetResourceStream(new Uri("pack://application:,,,/piri.ico")).Stream;
+            return new System.Drawing.Icon(stream, Forms.SystemInformation.SmallIconSize);
+        }
+        catch
+        {
+            return System.Drawing.SystemIcons.Application;
+        }
+    }
+
     private void CreateTrayIcon()
     {
         var menu = new Forms.ContextMenuStrip();
@@ -143,7 +157,7 @@ public partial class MainWindow : Window
         menu.Items.Add("Beenden", null, (_, _) => Close());
         _tray = new Forms.NotifyIcon
         {
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = LoadTrayIcon(),
             Text = "Piri",
             Visible = true,
             ContextMenuStrip = menu,

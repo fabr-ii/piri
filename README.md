@@ -92,6 +92,7 @@ Piri macht **nie** etwas an deinem PC ohne deine ausdrückliche Bestätigung. Er
 ## Aufbau
 
 - `src/Piri` – die Windows-App (C#, .NET 8, WPF)
+- `tools/make_icon.py` – baut `src/Piri/piri.ico` (Exe- und Tray-Icon) aus Piris Pixelart
 - `src/Piri.Core` – Logik ohne Fenster (testbar auf jedem System)
 - `tests/Piri.Core.Tests` – Tests
 - `.github/workflows/ci.yml` – baut, testet und veröffentlicht bei jedem Push auf `main` ein Release `v0.2.<Laufnummer>`, das Piris Update-Suche findet
