@@ -123,6 +123,7 @@ public partial class MainWindow : Window
         AutostartItem.IsChecked = Autostart.IsEnabled;
         GameModeItem.IsChecked = _settings.AutoGameMode;
         BuildOutfitMenu();
+        try { SkinLoader.EnsureFolder(); } catch { /* ohne Schreibrechte eben ohne Beispiel-Skins */ }
         if (_state.Skin != null) UseSkin(_state.Skin, quiet: true);
         BuildSkinMenu();
 
@@ -893,6 +894,7 @@ public partial class MainWindow : Window
             AutostartItem.IsChecked = Autostart.IsEnabled;
         GameModeItem.IsChecked = _settings.AutoGameMode;
         BuildOutfitMenu();
+        try { SkinLoader.EnsureFolder(); } catch { /* ohne Schreibrechte eben ohne Beispiel-Skins */ }
         if (_state.Skin != null) UseSkin(_state.Skin, quiet: true);
         BuildSkinMenu();
             Say("Das hat nicht geklappt: " + ex.Message, 5);

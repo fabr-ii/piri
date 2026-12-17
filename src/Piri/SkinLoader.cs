@@ -100,6 +100,12 @@ internal static class SkinLoader
                 "{\n  \"scale\": 0,\n  \"showClock\": true,\n  \"clockX\": 20,\n  \"clockY\": 32\n}\n");
         }
 
+        // Mitgelieferter Beispiel-Skin "Lumi" (eigene Elfen-Magierin)
+        var lumi = Path.Combine(Folder, "Lumi");
+        Directory.CreateDirectory(lumi);
+        CopyResource("Lumi/skin.png", Path.Combine(lumi, "skin.png"));
+        CopyResource("Lumi/skin.json", Path.Combine(lumi, "skin.json"));
+
         var readme = Path.Combine(Folder, "LIESMICH.txt");
         if (!File.Exists(readme)) File.WriteAllText(readme, ReadmeText);
     }
