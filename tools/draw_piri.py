@@ -122,9 +122,15 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal
     cv.shape(colored(ellipse(4, 25 + bob_tail, 1.7, 2.3), "b"), None)
 
     # Beine / Füße
-    lx = {0: (0, 0), 1: (-1, 1), 2: (1, -1)}[legs]
-    for fx, lift in ((15 + lx[0], 0 if legs != 1 else 1), (22 + lx[1], 0 if legs != 2 else 1)):
-        cv.shape(colored(ellipse(fx + 1, 37 - lift, 2.2, 1.4), "B"), None)
+    if mood == "held":
+        # Beine baumeln nach unten und leicht auseinander
+        for fx in (13, 25):
+            cv.shape(colored(thick_line(fx + (2 if fx < 20 else -2), 34, fx, 37, 1.0), "B"), None)
+            cv.shape(colored(ellipse(fx, 38, 1.8, 1.2), "B"), None)
+    else:
+        lx = {0: (0, 0), 1: (-1, 1), 2: (1, -1)}[legs]
+        for fx, lift in ((15 + lx[0], 0 if legs != 1 else 1), (22 + lx[1], 0 if legs != 2 else 1)):
+            cv.shape(colored(ellipse(fx + 1, 37 - lift, 2.2, 1.4), "B"), None)
 
     # Hinterer Arm (links, kleine Pfote am Bauch)
     cv.shape(colored(thick_line(13, 27, 14, 31, 1.2), "b"), None)
@@ -156,10 +162,19 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal
         elif blink:
             for x in range(int(ex) - 2, int(ex) + 3):
                 cv.set(x, 20, "e")
+        elif mood == "held":
+            # große, überraschte Augen
+            eye = ellipse(ex, 19.5, 3.0, 3.6, lambda nx, ny: "e" if ny > 0.6 else "E")
+            cv.shape(eye, None, outline=False)
         else:
-            eye = ellipse(ex, 19.5, 2.6, 3.2, lambda nx, ny: "e" if ny > 0.55 else "E")
+            # look_up: Augen nach oben-vorne, look_side: nur nach vorne
+            ox = 1 if mood in ("look_up", "look_side") else 0
+            oy = -1 if mood == "look_up" else 0
+            eye = ellipse(ex + ox, 19.5 + oy, 2.6, 3.2, lambda nx, ny: "e" if ny > 0.55 else "E")
             cv.shape(eye, None, outline=False)
 
+    if mood == "held":
+        cv.shape({(20, 24): "K", (21, 24): "K", (20, 25): "T", (21, 25): "T"}, None)   # kleiner "Oh!"-Mund
     if mood == "thirsty":
         cv.shape({(20, 24): "T", (20, 25): "T", (21, 25): "T"}, None)          # Zunge raus
         cv.shape({(30, 9): "D", (30, 10): "D", (29, 10): "D", (31, 10): "D", (30, 11): "D"}, None)  # Schweißtropfen
@@ -296,6 +311,10 @@ FRAMES = {
     "drink": draw_standing(mood="drink"),
     "vibe1": draw_standing(mood="vibe1", legs=1, bob_tail=1),
     "vibe2": draw_standing(mood="vibe2", legs=2),
+    "held": draw_standing(mood="held", lantern_swing=1),
+    "held2": draw_standing(mood="held", lantern_swing=0, bob_tail=1),
+    "look_side": draw_standing(mood="look_side"),
+    "look_up": draw_standing(mood="look_up"),
     "sleep": draw_sleeping(0),
     "sleep2": draw_sleeping(1),
 }

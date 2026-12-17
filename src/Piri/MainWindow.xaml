@@ -133,7 +133,7 @@
 
         <!-- Piri: Pixelart (40x40 Sprite, 3 Bildschirmpixel pro Sprite-Pixel) mit Uhr auf dem Bauch -->
         <Canvas x:Name="PiriHost" Width="120" Height="120" Background="Transparent" Cursor="Hand"
-                MouseLeftButtonUp="Piri_Click">
+                MouseLeftButtonDown="Piri_MouseDown" MouseMove="Piri_MouseMove" MouseLeftButtonUp="Piri_MouseUp">
             <Canvas.RenderTransform>
                 <TranslateTransform x:Name="BobTransform"/>
             </Canvas.RenderTransform>

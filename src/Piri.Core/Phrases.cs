@@ -21,6 +21,14 @@ public static class Phrases
         "Ich hab von Kühlpaste geträumt.",
     ];
 
+    public static readonly IReadOnlyList<string> Landed =
+    [
+        "Huiii! Gelandet.",
+        "Nochmal! Nochmal!",
+        "Uff. Weiche Landung.",
+        "*wackel* Alles heil!",
+    ];
+
     public static string Random(IReadOnlyList<string> list, Random? random = null) =>
         list[(random ?? System.Random.Shared).Next(list.Count)];
 }

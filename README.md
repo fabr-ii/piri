@@ -42,6 +42,8 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 - **Durst:** alle 2 Stunden wird Piri durstig. Trink selbst was und klick „Glas geben“ (oder auf Piri). Die Gläser von heute stehen neben 💧
 - **Frag Piri** (Rechtsklick): Uhrzeit, Wetter, PC, Musik beantwortet er selbst. Bei schwierigen Fragen fragt er erst, ob er Claude um Hilfe bitten darf
 - Ohne Musik macht Piri zwischendurch Nickerchen auf seinem Kissen und steht von selbst wieder auf (Klick weckt ihn)
+- **Anfassen:** Piri mit gedrückter linker Maustaste hochheben und woanders hinziehen. Loslassen: Er fällt runter und hüpft einmal
+- **Hinterherschauen:** Ist die Maus in der Nähe, dreht Piri sich zu ihr und schaut hoch. Ganz nah bleibt er stehen
 - **Autostart:** Rechtsklick → „Mit Windows starten“
 - Stiehlt nie den Fokus
 

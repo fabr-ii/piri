@@ -69,6 +69,9 @@ public sealed class WalkController
         _stateTimeLeft = 2;
     }
 
+    /// <summary>Setzt Piri direkt an eine Stelle (z. B. wenn du ihn mit der Maus trägst).</summary>
+    public void Teleport(double x) => X = Math.Clamp(x, MinX, MaxX);
+
     public void SetBounds(double minX, double maxX)
     {
         if (maxX < minX) throw new ArgumentException("maxX muss >= minX sein.");

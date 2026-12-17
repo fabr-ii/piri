@@ -36,6 +36,17 @@ public partial class MainWindow : Window
     private WeatherNow? _weatherNow;
     private MediaWatcher.NowPlaying? _nowPlaying;
     private bool _thirsty;
+
+    // Anfassen: Ziehen, Hochheben, Fallen
+    private bool _mouseDown, _dragging, _falling;
+    private Point _grabOffset;
+    private Point _downPos;
+    private double _lift, _liftVelocity;
+
+    // Hinterherschauen
+    private int _lookDir;          // -1 links, +1 rechts, 0 = schaut nicht
+    private bool _lookUp;
+    private bool _mouseClose;
     private double _drinkTimeLeft;
     private Suggestion? _openQuestion;
     private int _tick;
@@ -146,7 +157,10 @@ public partial class MainWindow : Window
         _lastFrame = now;
         _time += dt;
 
-        _walk.Paused = _sleeping || _thirsty || _drinkTimeLeft > 0 || Bubble.Visibility == Visibility.Visible;
+        UpdateLook();
+        UpdateFall(dt);
+        _walk.Paused = _sleeping || _thirsty || _drinkTimeLeft > 0 || _dragging || _falling || _mouseClose
+                       || Bubble.Visibility == Visibility.Visible;
         _walk.CanNap = _nowPlaying == null && _openQuestion == null && !_thirsty;   // ohne Musik darf er dösen
         _walk.Update(dt);
         if (_walk.ConsumeWokeUp() && Bubble.Visibility != Visibility.Visible)
@@ -154,7 +168,7 @@ public partial class MainWindow : Window
         var napping = _walk.State == WalkState.Napping;
 
         var walking = _walk.State == WalkState.Walking && !_walk.Paused;
-        FlipTransform.ScaleX = _walk.Direction;
+        FlipTransform.ScaleX = _lookDir != 0 && !_dragging ? _lookDir : _walk.Direction;
         // Hüpfen in ganzen Sprite-Pixeln (3 px), damit die Pixelart scharf bleibt.
         var vibing = _nowPlaying != null && !walking && !_sleeping;
         BobTransform.Y = walking ? -3 * Math.Round(Math.Abs(Math.Sin(_time * 8)))
@@ -163,7 +177,7 @@ public partial class MainWindow : Window
         BellyClock.Visibility = _sleeping || napping ? Visibility.Collapsed : Visibility.Visible;
         Zzz.Visibility = _sleeping || napping ? Visibility.Visible : Visibility.Collapsed;
 
-        var spriteTop = ActualHeight - PiriHost.Height - GroundMargin;
+        var spriteTop = ActualHeight - PiriHost.Height - GroundMargin - _lift;
         Canvas.SetLeft(PiriHost, _walk.X);
         Canvas.SetTop(PiriHost, spriteTop);
 
@@ -188,10 +202,12 @@ public partial class MainWindow : Window
     {
         if (_sleeping || _walk.State == WalkState.Napping)
             return (int)(_time / 1.6) % 2 == 0 ? "sleep" : "sleep2";   // ruhiges Atmen
+        if (_dragging || _falling) return (int)(_time / 0.15) % 2 == 0 ? "held" : "held2";   // zappelt
         if (_drinkTimeLeft > 0) return "drink";
         if (_thirsty) return (int)(_time / 0.6) % 2 == 0 ? "thirsty" : "thirsty2";
         if (_nowPlaying != null && !walking) return (int)(_time / 0.5) % 2 == 0 ? "vibe1" : "vibe2";  // wippt im Takt
         if (_blinking) return "blink";
+        if (_lookDir != 0 && !walking) return _lookUp ? "look_up" : "look_side";
         if (!walking) return (int)(_time / 0.8) % 2 == 0 ? "idle" : "idle2";      // Schwanz wippt
         _walkAnim += dt;
         return (int)(_walkAnim * 5) % 2 == 0 ? "walk1" : "walk2";
@@ -460,6 +476,96 @@ public partial class MainWindow : Window
         Zzz.Visibility = Visibility.Collapsed;
     }
 
+    // ---------- Anfassen ----------
+
+    private void Piri_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _mouseDown = true;
+        _downPos = e.GetPosition(Stage);
+        _grabOffset = e.GetPosition(PiriHost);
+        PiriHost.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void Piri_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_mouseDown) return;
+        var pos = e.GetPosition(Stage);
+        if (!_dragging && (pos - _downPos).Length < 6) return;   // kleiner Wackler = Klick
+
+        if (!_dragging)
+        {
+            _dragging = true;
+            _falling = false;
+            WakeUp();
+            if (_openQuestion == null) Say("Huch! Wohin geht's?", 2);
+        }
+
+        _walk.Teleport(pos.X - _grabOffset.X);
+        var ground = ActualHeight - PiriHost.Height - GroundMargin;
+        var maxLift = Math.Max(0, ground - 60);
+        _lift = Math.Clamp(ground - (pos.Y - _grabOffset.Y), 0, maxLift);
+    }
+
+    private void Piri_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_mouseDown) return;
+        _mouseDown = false;
+        PiriHost.ReleaseMouseCapture();
+
+        if (_dragging)
+        {
+            _dragging = false;
+            _liftVelocity = 0;
+            _falling = _lift > 0;
+            if (!_falling && _openQuestion == null) Say("Danke fürs Tragen!", 2);
+            return;
+        }
+        Piri_Click(sender, e);
+    }
+
+    /// <summary>Nach dem Loslassen fällt Piri runter und hüpft einmal auf.</summary>
+    private void UpdateFall(double dt)
+    {
+        if (!_falling) return;
+        _liftVelocity -= 2400 * dt;
+        _lift += _liftVelocity * dt;
+        if (_lift > 0) return;
+
+        _lift = 0;
+        if (_liftVelocity < -350)
+        {
+            _liftVelocity = -_liftVelocity * 0.35;   // kleiner Hüpfer
+            return;
+        }
+        _falling = false;
+        _liftVelocity = 0;
+        if (_openQuestion == null) Say(Phrases.Random(Phrases.Landed, _random), 3);
+    }
+
+    // ---------- Hinterherschauen ----------
+
+    /// <summary>Ist die Maus in der Nähe, dreht Piri sich zu ihr und schaut (ggf. nach oben).</summary>
+    private void UpdateLook()
+    {
+        _lookDir = 0;
+        _mouseClose = false;
+        if (_sleeping || _dragging || _walk.State == WalkState.Napping || !Native.GetCursorPos(out var cursor)) return;
+
+        Point center;
+        try { center = PiriHost.PointToScreen(new Point(PiriHost.Width / 2, PiriHost.Height / 2)); }
+        catch { return; }   // Fenster noch nicht sichtbar
+
+        var scale = Native.GetScaleFor(Forms.Screen.FromPoint(new System.Drawing.Point(cursor.X, cursor.Y)));
+        var dx = (cursor.X - center.X) / scale;
+        var dy = (cursor.Y - center.Y) / scale;
+        if (Math.Abs(dx) > 450 || Math.Abs(dy) > 450) return;
+
+        _lookDir = dx >= 0 ? 1 : -1;
+        _lookUp = dy < -70;
+        _mouseClose = Math.Abs(dx) < 160 && Math.Abs(dy) < 220;   // ganz nah: stehen bleiben und gucken
+    }
+
     private void Piri_Click(object sender, MouseButtonEventArgs e)
     {
         if (_walk.State == WalkState.Napping && !_sleeping)
@@ -596,6 +702,11 @@ internal static class Native
     public const int WS_EX_TOOLWINDOW = 0x00000080;
     public const uint SWP_NOACTIVATE = 0x0010;
     public static readonly IntPtr HWND_TOPMOST = new(-1);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINT { public int X, Y; }
+
+    [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT pt);
 
     [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
     [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
