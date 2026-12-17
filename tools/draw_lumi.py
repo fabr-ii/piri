@@ -19,8 +19,8 @@ PAL = {
     "n": "#1C2350",   # Umhang Schatten
     "M": "#4859A8",   # Umhang Licht
     "T": "#B9C6E8",   # Silbersaum
-    "A": "#F2A541",   # Augen bernstein
-    "a": "#8A4B12",   # Augen dunkel
+    "A": "#E8434F",   # Augen rot
+    "a": "#7A1626",   # Augen dunkel
     "E": "#FFFFFF",   # Glanzpunkt
     "P": "#F4B6A0",   # Kissen / Wangen
     "p": "#D98E78",   # Kissen Schatten
