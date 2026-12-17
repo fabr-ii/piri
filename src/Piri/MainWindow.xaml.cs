@@ -1059,10 +1059,11 @@ public partial class MainWindow : Window
         Say(_lookOverride == null ? "Wieder das echte Wetter!" : "So sieht das dann aus! ✨", 3);
     }
 
-    /// <summary>Gleiches Bild, aber mit Sonnenbrille (einmal berechnet, dann gemerkt).</summary>
+    /// <summary>Gleiches Bild, aber mit Sonnenbrille (einmal berechnet, dann gemerkt). Zum Schlafen kommt sie ab.</summary>
     private BitmapSource WithSunglasses(string frameName)
     {
         var src = Frame(frameName);
+        if (frameName.StartsWith("sleep", StringComparison.Ordinal)) return src;
         var key = (_skin?.Name ?? _state.Outfit) + "|" + frameName;
         if (!_shadeCache.TryGetValue(key, out var shaded))
         {
@@ -1072,15 +1073,14 @@ public partial class MainWindow : Window
                 var eyes = _skin != null ? _skin.Config.EyeColors() : PiriEyes;
                 if (eyes.Count > 0)
                 {
-                    BitmapSource conv = src.Format == PixelFormats.Bgra32 || src.Format == PixelFormats.Pbgra32
-                        ? src : new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
-                    int w = conv.PixelWidth, h = conv.PixelHeight;
-                    var px = new byte[w * h * 4];
-                    conv.CopyPixels(px, w * 4, 0);
-                    var result = Sunglasses.Apply(px, w, h, eyes);
+                    // Gläser vom normalen Stehen-Bild als Vorlage, damit die Brille beim Blinzeln nicht springt
+                    var (idle, iw, ih, _) = Pixels(Frame("idle"));
+                    var reference = Sunglasses.FindLenses(idle, iw, ih, eyes);
+                    var (px, w, h, format) = Pixels(src);
+                    var result = Sunglasses.Apply(px, w, h, eyes, w == iw && h == ih ? reference : null);
                     if (result != null)
                     {
-                        var bmp = BitmapSource.Create(w, h, 96, 96, conv.Format, null, result, w * 4);
+                        var bmp = BitmapSource.Create(w, h, 96, 96, format, null, result, w * 4);
                         bmp.Freeze();
                         shaded = bmp;
                     }
@@ -1093,6 +1093,16 @@ public partial class MainWindow : Window
             _shadeCache[key] = shaded;
         }
         return shaded ?? src;
+    }
+
+    private static (byte[] px, int w, int h, PixelFormat format) Pixels(BitmapSource src)
+    {
+        BitmapSource conv = src.Format == PixelFormats.Bgra32 || src.Format == PixelFormats.Pbgra32
+            ? src : new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
+        int w = conv.PixelWidth, h = conv.PixelHeight;
+        var px = new byte[w * h * 4];
+        conv.CopyPixels(px, w * 4, 0);
+        return (px, w, h, conv.Format);
     }
 
     /// <summary>Regen/Schnee-Bild an die Fenstergröße anpassen (1 Feld = 3 DIP, Pixel-Look).</summary>

@@ -40,6 +40,13 @@ public class WeatherLookAndPerchTests
         Assert.Equal(0xF49AC1, Rgb(6, 0));                     // Steg zwischen den Gläsern
         Assert.NotEqual(0xFFFFFF, Rgb(3, 3));                  // Auge ist jetzt Glas
         Assert.Null(Sunglasses.Apply(px, w, h, Sunglasses.ParseColors(new[] { "#123456" })));   // keine Augen → keine Brille
+
+        // Blinzeln: Augen zu, Brille sitzt trotzdem an derselben Stelle
+        var reference = Sunglasses.FindLenses(px, w, h, Sunglasses.ParseColors(new[] { "#FFFFFF" }));
+        var closed = new byte[px.Length];
+        for (var i = 0; i < closed.Length; i += 4) { closed[i] = closed[i + 1] = closed[i + 2] = 0x40; closed[i + 3] = 255; }
+        var blink = Sunglasses.Apply(closed, w, h, Sunglasses.ParseColors(new[] { "#FFFFFF" }), reference)!;
+        Assert.Equal(result, blink);
     }
 
     [Fact]
@@ -84,5 +91,30 @@ public class WeatherLookAndPerchTests
         };
         var spot = PerchFinder.Find(wins, Screen, 200, 150, only: 1)!;
         Assert.Equal((600, 900), (spot.Left, spot.Right));
+    }
+}
+
+public class PiriSunglassesTests
+{
+    [Theory]
+    [InlineData("cap/vibe1")]
+    [InlineData("cap/blink")]
+    [InlineData("cap/drink")]
+    [InlineData("cap/walk1")]
+    public void PiriKeepsGlassesInEveryAwakeFrame(string frame)
+    {
+        var sheet = SpriteSheet.LoadPiri();
+        var eyes = new uint[] { 0xD8FFF5, 0x7FFFE0 };
+        var idle = sheet.ToBgra32("cap/idle");
+        var reference = Sunglasses.FindLenses(idle, sheet.Width, sheet.Height, eyes);
+        Assert.Equal(2, reference.Count);
+
+        var result = Sunglasses.Apply(sheet.ToBgra32(frame), sheet.Width, sheet.Height, eyes, reference)!;
+        foreach (var lens in reference)
+        {
+            var i = (((lens.Y0 + lens.Y1) / 2) * sheet.Width + (lens.X0 + lens.X1) / 2 + 1) * 4;
+            Assert.Equal(0x26, result[i]);       // dunkles Glas (B von #1A1626)
+            Assert.Equal(0x1A, result[i + 2]);
+        }
     }
 }
