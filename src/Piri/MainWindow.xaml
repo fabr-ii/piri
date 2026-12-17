@@ -84,25 +84,37 @@
             </Grid>
         </Border>
 
-        <!-- Piri: Pixelart, scharf skaliert (4 Bildschirmpixel pro Sprite-Pixel) -->
-        <Image x:Name="PiriSprite" Width="96" Height="112" Cursor="Hand" Stretch="Fill"
-               RenderOptions.BitmapScalingMode="NearestNeighbor"
-               RenderTransformOrigin="0.5,0.5" MouseLeftButtonUp="Piri_Click">
-            <Image.RenderTransform>
-                <TransformGroup>
-                    <ScaleTransform x:Name="FlipTransform" ScaleX="1"/>
-                    <TranslateTransform x:Name="BobTransform"/>
-                </TransformGroup>
-            </Image.RenderTransform>
-            <Image.ContextMenu>
+        <!-- Piri: Pixelart (40x40 Sprite, 3 Bildschirmpixel pro Sprite-Pixel) mit Uhr auf dem Bauch -->
+        <Canvas x:Name="PiriHost" Width="120" Height="120" Background="Transparent" Cursor="Hand"
+                MouseLeftButtonUp="Piri_Click">
+            <Canvas.RenderTransform>
+                <TranslateTransform x:Name="BobTransform"/>
+            </Canvas.RenderTransform>
+            <Canvas.ContextMenu>
                 <ContextMenu>
                     <MenuItem Header="Wie spät ist es?" Click="Menu_Time"/>
                     <MenuItem Header="Schlaf jetzt" Click="Menu_Sleep"/>
                     <Separator/>
                     <MenuItem Header="Piri beenden" Click="Menu_Exit"/>
                 </ContextMenu>
-            </Image.ContextMenu>
-        </Image>
+            </Canvas.ContextMenu>
+
+            <Image x:Name="PiriSprite" Width="120" Height="120" Stretch="Fill"
+                   RenderOptions.BitmapScalingMode="NearestNeighbor" RenderTransformOrigin="0.5,0.5">
+                <Image.RenderTransform>
+                    <ScaleTransform x:Name="FlipTransform" ScaleX="1"/>
+                </Image.RenderTransform>
+            </Image>
+
+            <!-- Uhrzeit auf Piris Bauch (immer sichtbar, außer beim Schlafen) -->
+            <TextBlock x:Name="BellyClock" Width="40" Canvas.Left="41" Canvas.Top="88" TextAlignment="Center"
+                       FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="#7FFFE0"
+                       IsHitTestVisible="False" Text="00:00">
+                <TextBlock.Effect>
+                    <DropShadowEffect Color="#7FFFE0" BlurRadius="6" ShadowDepth="0" Opacity="0.8"/>
+                </TextBlock.Effect>
+            </TextBlock>
+        </Canvas>
 
         <TextBlock x:Name="Zzz" Text="z Z" FontSize="16" FontFamily="Consolas" FontWeight="Bold"
                    Foreground="#FFE27A" Visibility="Collapsed"/>

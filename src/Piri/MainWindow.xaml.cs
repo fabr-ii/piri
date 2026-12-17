@@ -18,7 +18,7 @@ namespace Piri;
 
 public partial class MainWindow : Window
 {
-    private const double GroundMargin = 4;
+    private const double GroundMargin = 0;
 
     private readonly WalkController _walk;
     private readonly ClockAnnouncer _clock = new(DateTime.Now);
@@ -42,7 +42,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         LoadFrames();
-        _walk = new WalkController(0, Width - PiriSprite.Width);
+        _walk = new WalkController(0, Width - PiriHost.Width);
 
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
@@ -84,11 +84,12 @@ public partial class MainWindow : Window
         _secondTimer.Start();
         SizeChanged += (_, _) => UpdateBounds();
         UpdateBounds();
+        BellyClock.Text = DateTime.Now.ToString("HH:mm");
 
         Say("Hallo! Ich bin Piri. Ich pass ab jetzt auf deinen PC auf.", 6);
     }
 
-    private void UpdateBounds() => _walk.SetBounds(0, Math.Max(0, ActualWidth - PiriSprite.Width));
+    private void UpdateBounds() => _walk.SetBounds(0, Math.Max(0, ActualWidth - PiriHost.Width));
 
     private void CreateTrayIcon()
     {
@@ -130,36 +131,36 @@ public partial class MainWindow : Window
 
         var walking = _walk.State == WalkState.Walking && !_walk.Paused;
         FlipTransform.ScaleX = _walk.Direction;
-        BobTransform.Y = walking
-            ? -Math.Abs(Math.Sin(_time * 8)) * 4                 // hüpfen beim Laufen
-            : Math.Sin(_time * (_sleeping ? 1.2 : 2)) * 1.5;      // atmen im Stand
+        // Hüpfen in ganzen Sprite-Pixeln (3 px), damit die Pixelart scharf bleibt.
+        BobTransform.Y = walking ? -3 * Math.Round(Math.Abs(Math.Sin(_time * 8))) : 0;
+        BellyClock.Visibility = _sleeping ? Visibility.Collapsed : Visibility.Visible;
 
-        var spriteTop = ActualHeight - PiriSprite.Height - GroundMargin;
-        Canvas.SetLeft(PiriSprite, _walk.X);
-        Canvas.SetTop(PiriSprite, spriteTop);
+        var spriteTop = ActualHeight - PiriHost.Height - GroundMargin;
+        Canvas.SetLeft(PiriHost, _walk.X);
+        Canvas.SetTop(PiriHost, spriteTop);
 
         UpdateBlink(dt);
         PiriSprite.Source = _frames[PickFrame(walking, dt)];
 
         // Anzeige schwebt immer über Piri.
         StatsPanel.UpdateLayout();
-        var panelLeft = Math.Clamp(_walk.X + PiriSprite.Width / 2 - StatsPanel.ActualWidth / 2,
+        var panelLeft = Math.Clamp(_walk.X + PiriHost.Width / 2 - StatsPanel.ActualWidth / 2,
                                    0, Math.Max(0, ActualWidth - StatsPanel.ActualWidth));
         var panelTop = spriteTop - StatsPanel.ActualHeight - 4;
         Canvas.SetLeft(StatsPanel, panelLeft);
         Canvas.SetTop(StatsPanel, panelTop);
 
-        Canvas.SetLeft(Zzz, _walk.X + PiriSprite.Width - 14);
-        Canvas.SetTop(Zzz, spriteTop + 4 - (_time * 6 % 10));
+        Canvas.SetLeft(Zzz, _walk.X + (_walk.Direction > 0 ? 6 : PiriHost.Width - 30));
+        Canvas.SetTop(Zzz, spriteTop + 30 - (_time * 6 % 12));
 
         UpdateBubble(dt, panelTop);
     }
 
     private string PickFrame(bool walking, double dt)
     {
-        if (_sleeping) return "sleep";
+        if (_sleeping) return (int)(_time / 1.6) % 2 == 0 ? "sleep" : "sleep2";   // ruhiges Atmen
         if (_blinking) return "blink";
-        if (!walking) return "idle";
+        if (!walking) return (int)(_time / 0.8) % 2 == 0 ? "idle" : "idle2";      // Schwanz wippt
         _walkAnim += dt;
         return (int)(_walkAnim * 5) % 2 == 0 ? "walk1" : "walk2";
     }
@@ -199,7 +200,7 @@ public partial class MainWindow : Window
         }
 
         Bubble.UpdateLayout();
-        var left = _walk.X + PiriSprite.Width / 2 - Bubble.ActualWidth / 2;
+        var left = _walk.X + PiriHost.Width / 2 - Bubble.ActualWidth / 2;
         left = Math.Clamp(left, 0, Math.Max(0, ActualWidth - Bubble.ActualWidth));
         Canvas.SetLeft(Bubble, left);
         Canvas.SetTop(Bubble, Math.Max(0, aboveY - Bubble.ActualHeight - 6));
@@ -209,6 +210,8 @@ public partial class MainWindow : Window
 
     private async Task OnSecondAsync()
     {
+        BellyClock.Text = DateTime.Now.ToString("HH:mm");
+
         await RefreshStatsAsync();
 
         var announcement = _clock.Check(DateTime.Now);

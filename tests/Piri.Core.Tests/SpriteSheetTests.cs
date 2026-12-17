@@ -8,9 +8,9 @@ public class SpriteSheetTests
     public void Piri_sprite_loads_with_all_frames()
     {
         var sheet = SpriteSheet.LoadPiri();
-        Assert.Equal(24, sheet.Width);
-        Assert.Equal(28, sheet.Height);
-        foreach (var name in new[] { "idle", "walk1", "walk2", "blink", "sleep" })
+        Assert.Equal(40, sheet.Width);
+        Assert.Equal(40, sheet.Height);
+        foreach (var name in new[] { "idle", "idle2", "walk1", "walk2", "blink", "sleep", "sleep2" })
             Assert.Contains(name, sheet.FrameNames);
     }
 
@@ -20,6 +20,13 @@ public class SpriteSheetTests
         var sheet = SpriteSheet.Parse("[palette]\n. transparent\nK #102030\n[a]\n.K\n");
         var px = sheet.ToBgra32("a");
         Assert.Equal(new byte[] { 0, 0, 0, 0, 0x30, 0x20, 0x10, 0xFF }, px);
+    }
+
+    [Fact]
+    public void Semi_transparent_colors_are_premultiplied()
+    {
+        var sheet = SpriteSheet.Parse("[palette]\ng #80FF0000\n[a]\ng\n");
+        Assert.Equal(new byte[] { 0, 0, 0x80, 0x80 }, sheet.ToBgra32("a"));
     }
 
     [Fact]

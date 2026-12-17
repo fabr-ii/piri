@@ -5,9 +5,11 @@ hin und her, sagt jede halbe Stunde die Uhrzeit an und soll bald den PC überwac
 
 ![Piri](docs/piri-frames.png)
 
-> Piri ist eine eigene Figur: ein kleines, flauschiges Nachtfalter-Wesen mit leuchtenden Fühlern.
-> Die Pixelart steht als Text in `src/Piri.Core/Sprites/piri.txt` (ein Zeichen = ein Pixel).
-> Vorschau neu erzeugen: `python tools/sprite_preview.py src/Piri.Core/Sprites/piri.txt docs/piri-frames.png`
+> Piri ist eine eigene Figur: ein kleines Nachtwesen mit leuchtenden Augen, türkiser Schlafmütze
+> mit Mond-Bommel und einer Laterne. Er schläft auf seinem Kissen.
+> Die Pixelart wird von `tools/draw_piri.py` gezeichnet und als Text in `src/Piri.Core/Sprites/piri.txt` gespeichert.
+> Neu zeichnen + Vorschau: `python tools/draw_piri.py src/Piri.Core/Sprites/piri.txt` und
+> `python tools/sprite_preview.py src/Piri.Core/Sprites/piri.txt docs/piri-frames.png`
 
 ## Piri starten
 
@@ -19,7 +21,8 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 
 ## Was Piri schon kann
 
-- Pixelart-Figur mit Lauf-, Blinzel- und Schlaf-Animation
+- Pixelart-Figur mit Lauf-, Blinzel- und Schlaf-Animation (schläft auf einem Kissen)
+- Uhrzeit dauerhaft auf Piris Bauch
 - Zeigt über sich dauerhaft CPU, RAM, GPU und freien SSD-Platz (Balken werden bei über 90 % rot)
 - Läuft ganz unten am Rand des Zweitbildschirms hin und her (für automatisch ausgeblendete Taskleiste; ohne Zweitbildschirm: Hauptbildschirm)
 - Sagt jede volle und halbe Stunde die Uhrzeit in einer Sprechblase

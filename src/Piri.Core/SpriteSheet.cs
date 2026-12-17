@@ -58,9 +58,16 @@ public sealed class SpriteSheet
             if (section == "palette")
             {
                 var value = line[2..].Trim();
-                palette[line[0]] = value == "transparent"
-                    ? 0u
-                    : 0xFF000000u | uint.Parse(value.TrimStart('#'), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                if (value == "transparent")
+                {
+                    palette[line[0]] = 0u;
+                }
+                else
+                {
+                    var hex = value.TrimStart('#');   // RRGGBB oder AARRGGBB
+                    var argb = uint.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                    palette[line[0]] = hex.Length == 6 ? 0xFF000000u | argb : argb;
+                }
             }
             else if (section is not null)
             {
@@ -92,11 +99,12 @@ public sealed class SpriteSheet
         for (var x = 0; x < Width; x++)
         {
             var argb = _palette[rows[y][x]];
+            var a = argb >> 24;
             var i = (y * Width + x) * 4;
-            data[i] = (byte)argb;
-            data[i + 1] = (byte)(argb >> 8);
-            data[i + 2] = (byte)(argb >> 16);
-            data[i + 3] = (byte)(argb >> 24);
+            data[i] = (byte)((argb & 0xFF) * a / 255);
+            data[i + 1] = (byte)(((argb >> 8) & 0xFF) * a / 255);
+            data[i + 2] = (byte)(((argb >> 16) & 0xFF) * a / 255);
+            data[i + 3] = (byte)a;
         }
         return data;
     }
