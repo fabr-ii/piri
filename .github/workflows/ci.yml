@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # Reine Text-/Bild-Änderungen sind kein neues Piri – dafür kein Update anbieten.
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
   workflow_dispatch:
 
