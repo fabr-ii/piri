@@ -15,8 +15,9 @@ hin und her, sagt jede halbe Stunde die Uhrzeit an und soll bald den PC überwac
 
 - **Windows 10 (ab Version 2004) oder Windows 11, 64 Bit.** Sonst nichts: .NET ist schon im Download drin,
   Admin-Rechte braucht Piri nicht.
+- **Für die CPU-Temperatur: [Core Temp](https://www.alcpu.com/CoreTemp/).** Installieren und laufen lassen, Piri liest
+  die Werte mit. Ohne Core Temp zeigt Piri bei der CPU-Temperatur nur „–“ (alles andere geht trotzdem).
 - **Optional:**
-  - [Core Temp](https://www.alcpu.com/CoreTemp/) für die CPU-Temperatur. Einfach laufen lassen, Piri liest die Werte mit.
   - Ein zweiter Bildschirm. Ohne ihn läuft Piri unten auf dem Hauptbildschirm.
   - Internet für Wetter, Updates und Claude. Ohne Internet geht alles andere trotzdem.
   - Ein Claude-API-Schlüssel nur für „Frag Piri“ bei schweren Fragen (siehe Einstellungen).
