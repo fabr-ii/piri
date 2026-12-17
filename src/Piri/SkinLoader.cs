@@ -103,16 +103,17 @@ internal static class SkinLoader
         // Mitgelieferter Beispiel-Skin "Lumi" (eigene Elfen-Magierin)
         var lumi = Path.Combine(Folder, "Lumi");
         Directory.CreateDirectory(lumi);
-        CopyResource("Lumi/skin.png", Path.Combine(lumi, "skin.png"));
-        CopyResource("Lumi/skin.json", Path.Combine(lumi, "skin.json"));
+        // Lumi gehört zu Piri: immer auf den neuesten Stand bringen (eigene Skins bleiben unangetastet).
+        CopyResource("Lumi/skin.png", Path.Combine(lumi, "skin.png"), overwrite: true);
+        CopyResource("Lumi/skin.json", Path.Combine(lumi, "skin.json"), overwrite: true);
 
         var readme = Path.Combine(Folder, "LIESMICH.txt");
         if (!File.Exists(readme)) File.WriteAllText(readme, ReadmeText);
     }
 
-    private static void CopyResource(string name, string target)
+    private static void CopyResource(string name, string target, bool overwrite = false)
     {
-        if (File.Exists(target)) return;
+        if (File.Exists(target) && !overwrite) return;
         var info = Application.GetResourceStream(new Uri($"pack://application:,,,/SkinTemplate/{name}"));
         if (info == null) return;
         using var src = info.Stream;
@@ -141,6 +142,9 @@ internal static class SkinLoader
            scale     = Bildschirmpixel pro Skin-Pixel (0 = automatisch, ca. 120 px groß)
            showClock = Uhrzeit auf dem Bauch anzeigen
            clockX/Y  = Mitte der Uhr in Skin-Pixeln innerhalb eines Feldes
+           Wetter (optional):
+           "eyes": ["#E8434F"]           = Augenfarben, dort setzt Piri bei Sonne die Sonnenbrille auf
+           "umbrellaX": 8, "umbrellaY": 25 = wo der Regenschirm gehalten wird (Skin-Pixel)
         5. Rechtsklick auf Piri -> Skin -> deinen Ordner wählen. Nach Änderungen am Bild
            einfach den Skin nochmal auswählen, dann lädt Piri ihn neu.
 

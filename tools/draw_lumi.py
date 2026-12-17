@@ -258,5 +258,6 @@ if __name__ == "__main__":
                 img.putpixel((ox + x, oy + y), rgba(PAL[c]))
     img.save(os.path.join(out, "skin.png"))
     with open(os.path.join(out, "skin.json"), "w") as f:
-        json.dump({"scale": 3, "showClock": True, "clockX": 20.5, "clockY": 31}, f, indent=2)
+        json.dump({"scale": 3, "showClock": True, "clockX": 20.5, "clockY": 31,
+                   "eyes": ["#E8434F", "#7A1626"], "umbrellaX": 8, "umbrellaY": 25}, f, indent=2)
     print("ok")

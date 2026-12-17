@@ -20,6 +20,8 @@ internal sealed class Settings
     public System.Collections.Generic.List<string> NoGameModePrograms { get; set; } = new(Piri.Core.GameModeDetector.DefaultIgnoredPrograms);
     /// <summary>Nachts (1–5 Uhr) ans Schlafengehen erinnern.</summary>
     public bool NightReminder { get; set; } = true;
+    /// <summary>Piri klettert ab und zu auf Fenster (nur wenn darüber Platz für die Anzeige ist).</summary>
+    public bool ClimbWindows { get; set; } = true;
     /// <summary>Ab und zu auf GitHub nach einer neuen Version schauen (installiert wird nur nach "Ja").</summary>
     public bool CheckForUpdates { get; set; } = true;
     /// <summary>Optional. Leer lassen, wenn ANTHROPIC_API_KEY gesetzt ist oder `ant auth login` benutzt wurde.</summary>

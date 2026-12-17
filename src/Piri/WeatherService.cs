@@ -22,8 +22,8 @@ internal sealed class WeatherService
                 _placeFor = city;
             }
             if (_place is not { } p) return null;
-            var (temp, code) = Weather.ParseForecast(await Http.GetStringAsync(Weather.ForecastUrl(p.lat, p.lon)));
-            return new WeatherNow(temp, code, p.name);
+            var (temp, code, isDay) = Weather.ParseForecast(await Http.GetStringAsync(Weather.ForecastUrl(p.lat, p.lon)));
+            return new WeatherNow(temp, code, p.name, isDay);
         }
         catch
         {

@@ -32,6 +32,30 @@ public partial class MainWindow : Window
     private readonly Settings _settings = Settings.Load();
     private readonly PiriState _state = PiriState.Load();
     private bool _gaming;
+
+    // Wetter-Look
+    private WeatherLook _look;
+    private WeatherLook? _lookOverride;
+    private readonly Precipitation _precip = new(1, 1);
+    private WriteableBitmap? _precipBitmap;
+    private byte[] _precipBuffer = Array.Empty<byte>();
+    private readonly Dictionary<string, BitmapSource?> _shadeCache = new();
+    private static readonly uint[] PiriEyes = { 0xD8FFF5, 0x7FFFE0 };
+    private const double UmbrellaW = 52, UmbrellaH = 40, UmbrellaAnchorX = 12, UmbrellaAnchorY = 38;   // siehe tools/draw_umbrella.py
+
+    // Auf Fenster klettern
+    private enum PerchState { Ground, Jumping, Perched, Dropping }
+    private PerchState _perch;
+    private PerchSpot? _spot;
+    private int _spotWindowLeft;
+    private IntPtr _hwnd;
+    private System.Drawing.Rectangle _screen;
+    private double _scale = 1;
+    private int _stripHeightPx;
+    private double _stripBottom;
+    private double _jumpT, _jumpFrom, _jumpTo, _jumpFromX, _jumpToX, _dropVelocity, _perchCheck;
+    private DateTime _perchUntil, _nextPerchTry = DateTime.Now.AddMinutes(2);
+    private bool _forceClimb;
     private ReleaseInfo? _pendingUpdate;
     private DateTime _nextUpdateCheck = DateTime.Now.AddMinutes(1);
     private bool _updating;
@@ -104,13 +128,25 @@ public partial class MainWindow : Window
         var screen = Forms.Screen.AllScreens.FirstOrDefault(s => !s.Primary) ?? Forms.Screen.PrimaryScreen!;
         // Ganzer Bildschirm statt Arbeitsbereich: Die Taskleiste blendet sich aus,
         // Piri sitzt deshalb direkt am unteren Rand.
-        var area = screen.Bounds;
-
+        _hwnd = hwnd;
+        _screen = screen.Bounds;
+        _scale = Native.GetScaleFor(screen);
         // Höhe in Pixeln anhand der DPI des Zielbildschirms grob abschätzen.
-        var heightPx = (int)Math.Round(Height * Native.GetScaleFor(screen));
-        Native.SetWindowPos(hwnd, Native.HWND_TOPMOST, area.Left, area.Bottom - heightPx, area.Width, heightPx,
-            Native.SWP_NOACTIVATE);
+        _stripHeightPx = (int)Math.Round(Height * _scale);
+        MoveStrip(_screen.Bottom);
     }
+
+    /// <summary>Setzt die Unterkante von Piris Streifen (Bildschirmpixel). Normal = Bildschirmrand, beim Klettern = Fensterkante.</summary>
+    private void MoveStrip(double bottomPx)
+    {
+        _stripBottom = bottomPx;
+        if (_hwnd == IntPtr.Zero) return;
+        Native.SetWindowPos(_hwnd, Native.HWND_TOPMOST, _screen.Left, (int)Math.Round(bottomPx) - _stripHeightPx,
+            _screen.Width, _stripHeightPx, Native.SWP_NOACTIVATE);
+    }
+
+    /// <summary>Oberster sichtbarer Punkt im Streifen (DIP). Ragt der Streifen oben aus dem Bildschirm, ist das > 0.</summary>
+    private double VisibleTop => Math.Max(0, (_screen.Top - (_stripBottom - _stripHeightPx)) / _scale);
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -125,6 +161,7 @@ public partial class MainWindow : Window
         _ = RefreshWeatherAsync();
         AutostartItem.IsChecked = Autostart.IsEnabled;
         GameModeItem.IsChecked = _settings.AutoGameMode;
+        ClimbItem.IsChecked = _settings.ClimbWindows;
         BuildOutfitMenu();
         try { SkinLoader.EnsureFolder(); } catch { /* ohne Schreibrechte eben ohne Beispiel-Skins */ }
         if (_state.Skin != null) UseSkin(_state.Skin, quiet: true);
@@ -134,7 +171,21 @@ public partial class MainWindow : Window
         Say("Hallo! Ich bin Piri. Ich pass ab jetzt auf deinen PC auf.", 6);
     }
 
-    private void UpdateBounds() => _walk.SetBounds(0, Math.Max(0, ActualWidth - PiriHost.Width));
+    private void UpdateBounds()
+    {
+        if (_perch == PerchState.Perched && _spot != null)
+        {
+            // auf dem Fenster: nur auf dem freien Stück der Kante laufen (Füße dürfen etwas überstehen)
+            var min = (_spot.Left - _screen.Left) / _scale - PiriHost.Width * 0.3;
+            var max = (_spot.Right - _screen.Left) / _scale - PiriHost.Width * 0.7;
+            _walk.SetBounds(min, Math.Max(min, max));
+        }
+        else
+        {
+            _walk.SetBounds(0, Math.Max(0, ActualWidth - PiriHost.Width));
+        }
+        ResizeWeatherLayer();
+    }
 
     /// <summary>Piri als kleines Tray-Icon (16 px, bzw. passend zur Windows-Skalierung).</summary>
     private static System.Drawing.Icon LoadTrayIcon()
@@ -188,7 +239,9 @@ public partial class MainWindow : Window
 
         UpdateLook();
         UpdateFall(dt);
-        _walk.Paused = _sleeping || _thirsty || _drinkTimeLeft > 0 || _dragging || _falling || _mouseClose
+        UpdatePerch(dt);
+        var airborne = _perch is PerchState.Jumping or PerchState.Dropping;
+        _walk.Paused = _sleeping || _thirsty || _drinkTimeLeft > 0 || _dragging || _falling || _mouseClose || airborne
                        || Bubble.Visibility == Visibility.Visible;
         _walk.CanNap = _nowPlaying == null && _openQuestion == null && !_thirsty;   // ohne Musik darf er dösen
         var night = NightMode.IsNight(DateTime.Now);
@@ -214,7 +267,12 @@ public partial class MainWindow : Window
         Canvas.SetTop(PiriHost, spriteTop);
 
         UpdateBlink(dt);
-        PiriSprite.Source = Frame(PickFrame(walking, dt));
+        var frameName = PickFrame(walking, dt);
+        PiriSprite.Source = _look == WeatherLook.Sun ? WithSunglasses(frameName) : Frame(frameName);
+        AccessoryFlip.ScaleX = FlipTransform.ScaleX;
+        UmbrellaImage.Visibility = _look == WeatherLook.Rain && !_sleeping && !napping && !_dragging && !_falling && !airborne
+            ? Visibility.Visible : Visibility.Collapsed;
+        UpdateWeatherLayer(dt);
 
         var panelTop = PlacePanel(spriteTop);
 
@@ -246,7 +304,8 @@ public partial class MainWindow : Window
     {
         if (_sleeping || _walk.State == WalkState.Napping)
             return (int)(_time / 1.6) % 2 == 0 ? "sleep" : "sleep2";   // ruhiges Atmen
-        if (_dragging || _falling) return (int)(_time / 0.15) % 2 == 0 ? "held" : "held2";   // zappelt
+        if (_dragging || _falling || _perch is PerchState.Jumping or PerchState.Dropping)
+            return (int)(_time / 0.15) % 2 == 0 ? "held" : "held2";   // zappelt
         if (_drinkTimeLeft > 0) return "drink";
         if (_thirsty) return (int)(_time / 0.6) % 2 == 0 ? "thirsty" : "thirsty2";
         if (_nowPlaying != null && !walking) return (int)(_time / 0.5) % 2 == 0 ? "vibe1" : "vibe2";  // wippt im Takt
@@ -295,8 +354,9 @@ public partial class MainWindow : Window
         Bubble.UpdateLayout();
         var maxLeft = Math.Max(0, ActualWidth - Bubble.ActualWidth);
         var top = aboveY - Bubble.ActualHeight - 6;
+        var minTop = VisibleTop;
         double left;
-        if (top >= 0)
+        if (top >= minTop)
         {
             // Normalfall: Blase sitzt über der Anzeige
             left = Math.Clamp(_walk.X + PiriHost.Width / 2 - Bubble.ActualWidth / 2, 0, maxLeft);
@@ -309,7 +369,7 @@ public partial class MainWindow : Window
             left = panelRight + 6 + Bubble.ActualWidth <= ActualWidth
                 ? panelRight + 6
                 : Math.Max(0, panelLeft - 6 - Bubble.ActualWidth);
-            top = Math.Max(0, Canvas.GetTop(PiriHost) + PiriHost.Height - Bubble.ActualHeight);
+            top = Math.Max(minTop, Canvas.GetTop(PiriHost) + PiriHost.Height - Bubble.ActualHeight);
         }
         Canvas.SetLeft(Bubble, left);
         Canvas.SetTop(Bubble, top);
@@ -399,8 +459,10 @@ public partial class MainWindow : Window
 
     private async Task RefreshWeatherAsync()
     {
+        var hadWeather = _weatherNow != null;
         _weatherNow = await _weather.ReadAsync(_settings.City) ?? _weatherNow;
         UpdateWeatherLine();
+        ApplyWeatherLook(announce: hadWeather);   // beim Start nicht gleich über das "Hallo" quatschen
     }
 
     private void UpdateWeatherLine()
@@ -548,6 +610,16 @@ public partial class MainWindow : Window
         Canvas.SetLeft(BellyClock, cx * scale - BellyClock.Width / 2);
         Canvas.SetTop(BellyClock, cy * scale - 8);
         _clockAllowed = showClock;
+
+        // Regenschirm: Griff an Piris Schwanzspitze bzw. an die Stelle aus skin.json
+        var (ux, uy) = _skin?.Config.EffectiveUmbrella(cell) ?? (4.0, 22.0);
+        var us = scale * cell / 40.0;
+        AccessoryLayer.Width = AccessoryLayer.Height = size;
+        UmbrellaImage.Width = UmbrellaW * us;
+        UmbrellaImage.Height = UmbrellaH * us;
+        Canvas.SetLeft(UmbrellaImage, ux * scale - UmbrellaAnchorX * us);
+        Canvas.SetTop(UmbrellaImage, uy * scale - UmbrellaAnchorY * us);
+        _shadeCache.Clear();
         UpdateBounds();
     }
 
@@ -588,6 +660,8 @@ public partial class MainWindow : Window
 
         if (on)
         {
+            if (_perch != PerchState.Ground) BackToGround();
+            WeatherLayer.Visibility = Visibility.Collapsed;
             // Animation komplett anhalten: kein Neuzeichnen mehr in jedem Bild.
             CompositionTarget.Rendering -= OnFrame;
             if (_openQuestion != null) AnswerQuestion(false, timedOut: true);
@@ -811,6 +885,7 @@ public partial class MainWindow : Window
         if (!_mouseDown) return;
         var pos = e.GetPosition(Stage);
         if (!_dragging && (pos - _downPos).Length < 6) return;   // kleiner Wackler = Klick
+        if (_perch != PerchState.Ground) return;                 // auf dem Fenster: Klick = runterspringen
 
         if (!_dragging)
         {
@@ -904,6 +979,11 @@ public partial class MainWindow : Window
             Say("Hm? Oh, hallo!", 4);
             return;
         }
+        if (_perch == PerchState.Perched)
+        {
+            StartDrop("Okay, ich komm runter!");
+            return;
+        }
         Say(Phrases.Random(Phrases.Poke, _random), 4);
     }
 
@@ -941,11 +1021,6 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AutostartItem.IsChecked = Autostart.IsEnabled;
-        GameModeItem.IsChecked = _settings.AutoGameMode;
-        BuildOutfitMenu();
-        try { SkinLoader.EnsureFolder(); } catch { /* ohne Schreibrechte eben ohne Beispiel-Skins */ }
-        if (_state.Skin != null) UseSkin(_state.Skin, quiet: true);
-        BuildSkinMenu();
             Say("Das hat nicht geklappt: " + ex.Message, 5);
         }
     }
@@ -956,6 +1031,245 @@ public partial class MainWindow : Window
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe", $"\"{Settings.FilePath}\"")
             { UseShellExecute = true });
         Say("Speichern und mich neu starten, dann gilt's.", 5);
+    }
+
+    // ---------- Wetter-Look ----------
+
+    /// <summary>Sonne → Sonnenbrille, Regen → Schirm + Tropfen, Schnee → Flocken, die unten liegen bleiben.</summary>
+    private void ApplyWeatherLook(bool announce = false)
+    {
+        var before = _look;
+        _look = _lookOverride ?? _weatherNow?.Look ?? WeatherLook.None;
+        _precip.Kind = _look;
+        _precip.Intensity = _lookOverride != null ? 0.65 : _weatherNow?.Intensity ?? 0.5;
+        if (!announce || before == _look || _openQuestion != null || _sleeping) return;
+        switch (_look)
+        {
+            case WeatherLook.Sun: Say("Die Sonne scheint! 😎", 4); break;
+            case WeatherLook.Rain: Say("Es regnet… gut, dass ich meinen Schirm hab! ☂", 5); break;
+            case WeatherLook.Snow: Say("Es schneit! ❄ Bald liegt hier alles weiß.", 5); break;
+        }
+    }
+
+    private void Menu_WeatherLook(object sender, RoutedEventArgs e)
+    {
+        var tag = (sender as MenuItem)?.Tag as string;
+        _lookOverride = Enum.TryParse<WeatherLook>(tag, out var look) ? look : null;
+        ApplyWeatherLook();
+        Say(_lookOverride == null ? "Wieder das echte Wetter!" : "So sieht das dann aus! ✨", 3);
+    }
+
+    /// <summary>Gleiches Bild, aber mit Sonnenbrille (einmal berechnet, dann gemerkt).</summary>
+    private BitmapSource WithSunglasses(string frameName)
+    {
+        var src = Frame(frameName);
+        var key = (_skin?.Name ?? _state.Outfit) + "|" + frameName;
+        if (!_shadeCache.TryGetValue(key, out var shaded))
+        {
+            shaded = null;
+            try
+            {
+                var eyes = _skin != null ? _skin.Config.EyeColors() : PiriEyes;
+                if (eyes.Count > 0)
+                {
+                    BitmapSource conv = src.Format == PixelFormats.Bgra32 || src.Format == PixelFormats.Pbgra32
+                        ? src : new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
+                    int w = conv.PixelWidth, h = conv.PixelHeight;
+                    var px = new byte[w * h * 4];
+                    conv.CopyPixels(px, w * 4, 0);
+                    var result = Sunglasses.Apply(px, w, h, eyes);
+                    if (result != null)
+                    {
+                        var bmp = BitmapSource.Create(w, h, 96, 96, conv.Format, null, result, w * 4);
+                        bmp.Freeze();
+                        shaded = bmp;
+                    }
+                }
+            }
+            catch
+            {
+                // dann eben ohne Brille
+            }
+            _shadeCache[key] = shaded;
+        }
+        return shaded ?? src;
+    }
+
+    /// <summary>Regen/Schnee-Bild an die Fenstergröße anpassen (1 Feld = 3 DIP, Pixel-Look).</summary>
+    private void ResizeWeatherLayer()
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0) return;
+        int w = (int)Math.Ceiling(ActualWidth / 3), h = (int)Math.Ceiling(ActualHeight / 3);
+        if (_precipBitmap != null && _precipBitmap.PixelWidth == w && _precipBitmap.PixelHeight == h) return;
+        _precip.Resize(w, h);
+        _precipBitmap = new WriteableBitmap(w, h, 96, 96, PixelFormats.Pbgra32, null);
+        _precipBuffer = new byte[w * h * 4];
+        WeatherLayer.Source = _precipBitmap;
+        WeatherLayer.Width = w * 3;
+        WeatherLayer.Height = h * 3;
+        Canvas.SetLeft(WeatherLayer, 0);
+        Canvas.SetTop(WeatherLayer, ActualHeight - h * 3);
+    }
+
+    private void UpdateWeatherLayer(double dt)
+    {
+        if (_precipBitmap == null || !_precip.IsActive)
+        {
+            WeatherLayer.Visibility = Visibility.Collapsed;
+            return;
+        }
+        _precip.Update(dt);
+        _precip.Draw(_precipBuffer);
+        _precipBitmap.WritePixels(new Int32Rect(0, 0, _precip.Width, _precip.Height), _precipBuffer, _precip.Width * 4, 0);
+        WeatherLayer.Visibility = Visibility.Visible;
+    }
+
+    // ---------- Auf Fenster klettern ----------
+
+    private bool CalmForClimbing =>
+        !_sleeping && _walk.State != WalkState.Napping && _openQuestion == null && !_thirsty && !_dragging && !_falling
+        && _drinkTimeLeft <= 0 && Bubble.Visibility != Visibility.Visible && !_gaming;
+
+    /// <summary>Platz, der über einem Fenster frei sein muss: Piri + PC-Anzeige + etwas Luft.</summary>
+    private int HeadroomPx => (int)((PiriHost.Height + StatsPanel.ActualHeight + 16) * _scale);
+
+    private void UpdatePerch(double dt)
+    {
+        switch (_perch)
+        {
+            case PerchState.Ground:
+                if (!_settings.ClimbWindows || DateTime.Now < _nextPerchTry || !CalmForClimbing) return;
+                _nextPerchTry = DateTime.Now.AddSeconds(60 + _random.Next(120));
+                var forced = _forceClimb;
+                _forceClimb = false;
+                if (!forced && _random.NextDouble() < 0.5) return;
+                var spot = FindSpot(null);
+                if (spot != null) StartJump(spot);
+                else if (forced) Say("Gerade ist kein Fenster frei, über dem genug Platz für meine Anzeige ist.", 5);
+                return;
+
+            case PerchState.Jumping:
+            {
+                _jumpT = Math.Min(1, _jumpT + dt / 0.7);
+                var t = _jumpT;
+                var ease = 1 - (1 - t) * (1 - t);
+                MoveStrip(_jumpFrom + (_jumpTo - _jumpFrom) * ease - Math.Sin(Math.PI * t) * 50 * _scale);
+                _walk.Teleport(_jumpFromX + (_jumpToX - _jumpFromX) * t);
+                if (t < 1) return;
+                _perch = PerchState.Perched;
+                _perchUntil = DateTime.Now.AddSeconds(120 + _random.Next(240));
+                UpdateBounds();
+                if (_openQuestion == null) Say(Phrases.Random(new[] { "Schöne Aussicht hier oben!", "Hehe, ich sitz auf deinem Fenster!", "Hoppla, geschafft!" }, _random), 3);
+                return;
+            }
+
+            case PerchState.Perched:
+                _perchCheck -= dt;
+                if (_perchCheck > 0) return;
+                _perchCheck = 0.15;
+                var oldLeft = _spotWindowLeft;
+                var now = FindSpot(_spot!.Handle);
+                if (now == null)
+                {
+                    StartDrop("Huch!");   // Fenster weg, verdeckt, maximiert oder zu weit oben
+                    return;
+                }
+                FollowWindow(now, oldLeft);
+                if (DateTime.Now > _perchUntil && CalmForClimbing) StartDrop(null);
+                return;
+
+            case PerchState.Dropping:
+                _dropVelocity += 2400 * _scale * dt;
+                var bottom = _stripBottom + _dropVelocity * dt;
+                if (bottom < _screen.Bottom)
+                {
+                    MoveStrip(bottom);
+                    return;
+                }
+                BackToGround();
+                if (_openQuestion == null) Say(Phrases.Random(Phrases.Landed, _random), 3);
+                return;
+        }
+    }
+
+    private PerchSpot? FindSpot(IntPtr? only)
+    {
+        try
+        {
+            var windows = WindowScanner.Scan();
+            var spot = PerchFinder.Find(windows, (_screen.Left, _screen.Top, _screen.Right, _screen.Bottom),
+                                        HeadroomPx, (int)(PiriHost.Width * 1.2 * _scale), only);
+            if (spot != null)
+                _spotWindowLeft = windows.First(w => w.Handle == spot.Handle).Left;
+            return spot;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void StartJump(PerchSpot spot)
+    {
+        WakeUp();
+        _spot = spot;
+        _perch = PerchState.Jumping;
+        _jumpT = 0;
+        _jumpFrom = _stripBottom;
+        _jumpTo = spot.Top + 2;   // Füße stehen auf der Kante
+        _jumpFromX = _walk.X;
+        // nächstgelegene Stelle auf der Kante
+        var centerPx = _screen.Left + (_walk.X + PiriHost.Width / 2) * _scale;
+        var margin = PiriHost.Width * 0.5 * _scale;
+        centerPx = Math.Clamp(centerPx, spot.Left + margin, Math.Max(spot.Left + margin, spot.Right - margin));
+        _jumpToX = (centerPx - _screen.Left) / _scale - PiriHost.Width / 2;
+        _walk.SetBounds(Math.Min(_jumpFromX, _jumpToX), Math.Max(_jumpFromX, _jumpToX));
+    }
+
+    /// <summary>Fenster wurde verschoben: Piri fährt mit.</summary>
+    private void FollowWindow(PerchSpot now, int oldLeft)
+    {
+        var dx = (_spotWindowLeft - oldLeft) / _scale;
+        if (Math.Abs(now.Top + 2 - _stripBottom) > 0.5) MoveStrip(now.Top + 2);
+        _spot = now;
+        UpdateBounds();
+        if (dx != 0) _walk.Teleport(_walk.X + dx);
+    }
+
+    private void StartDrop(string? say)
+    {
+        if (_perch != PerchState.Perched) return;
+        _perch = PerchState.Dropping;
+        _dropVelocity = 0;
+        _spot = null;
+        _walk.SetBounds(_walk.X, _walk.X);
+        if (say != null && _openQuestion == null) Say(say, 2);
+    }
+
+    private void BackToGround()
+    {
+        _perch = PerchState.Ground;
+        _spot = null;
+        MoveStrip(_screen.Bottom);
+        UpdateBounds();
+        _nextPerchTry = DateTime.Now.AddSeconds(90 + _random.Next(180));
+    }
+
+    private void Menu_Climb(object sender, RoutedEventArgs e)
+    {
+        _settings.ClimbWindows = ClimbItem.IsChecked;
+        _settings.Save();
+        if (!_settings.ClimbWindows && _perch == PerchState.Perched) StartDrop(null);
+        if (_settings.ClimbWindows)
+        {
+            _nextPerchTry = DateTime.Now;   // gleich mal probieren
+            _forceClimb = true;
+            Say("Juhu, ich darf klettern! Ich such mir ein Fenster mit Platz drüber.", 5);
+        }
+        else
+        {
+            Say("Okay, ich bleib unten.", 3);
+        }
     }
 
     // ---------- Updates ----------

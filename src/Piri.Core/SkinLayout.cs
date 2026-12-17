@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace Piri.Core;
@@ -56,6 +57,16 @@ public sealed record SkinConfig
     /// <summary>Mitte der Bauch-Uhr in Skin-Pixeln (bei 40er-Feldern: 20, 32).</summary>
     public double ClockX { get; init; } = -1;
     public double ClockY { get; init; } = -1;
+    /// <summary>Augenfarben (#RRGGBB) – dort setzt Piri bei Sonne die Sonnenbrille auf. Leer = keine Brille.</summary>
+    public string[]? Eyes { get; init; }
+    /// <summary>Wo der Regenschirm gehalten wird (Skin-Pixel). -1 = automatisch.</summary>
+    public double UmbrellaX { get; init; } = -1;
+    public double UmbrellaY { get; init; } = -1;
+
+    public (double x, double y) EffectiveUmbrella(int cellSize) =>
+        (UmbrellaX >= 0 ? UmbrellaX : cellSize * 0.2, UmbrellaY >= 0 ? UmbrellaY : cellSize * 0.62);
+
+    public IReadOnlyList<uint> EyeColors() => Sunglasses.ParseColors(Eyes);
 
     public static SkinConfig Parse(string? json)
     {

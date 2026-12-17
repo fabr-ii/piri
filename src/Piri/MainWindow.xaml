@@ -60,6 +60,10 @@
     <!-- Durchsichtige Fläche: Klicks gehen dort durch. Nur Piri, die Anzeige und die Sprechblase sind "echt". -->
     <Canvas x:Name="Stage">
 
+        <!-- Regen und Schnee (ganz hinten, damit Anzeige und Sprechblase immer lesbar bleiben) -->
+        <Image x:Name="WeatherLayer" IsHitTestVisible="False" Stretch="Fill" Visibility="Collapsed"
+               RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+
         <!-- Sprechblase (Pixel-Look: eckig, dicker Rand) -->
         <Border x:Name="Bubble" Visibility="Collapsed" MaxWidth="320" Panel.ZIndex="10"
                 Background="#FFFFF8E7" BorderBrush="#2A1E3A" BorderThickness="3" Padding="10,6">
@@ -147,6 +151,13 @@
                     <MenuItem Header="Piri was zu trinken geben" Click="Menu_Drink"/>
                     <MenuItem x:Name="OutfitMenu" Header="Outfit"/>
                     <MenuItem x:Name="SkinMenu" Header="Skin" SubmenuOpened="SkinMenu_Opened"/>
+                    <MenuItem Header="Wetter-Look testen">
+                        <MenuItem Header="Echtes Wetter" Click="Menu_WeatherLook" Tag=""/>
+                        <MenuItem Header="Sonne 😎" Click="Menu_WeatherLook" Tag="Sun"/>
+                        <MenuItem Header="Regen ☂" Click="Menu_WeatherLook" Tag="Rain"/>
+                        <MenuItem Header="Schnee ❄" Click="Menu_WeatherLook" Tag="Snow"/>
+                    </MenuItem>
+                    <MenuItem x:Name="ClimbItem" Header="Auf Fenster klettern" IsCheckable="True" Click="Menu_Climb"/>
                     <MenuItem x:Name="GameModeItem" Header="Gaming-Modus automatisch" IsCheckable="True" Click="Menu_GameMode"/>
                     <MenuItem Header="Schlaf jetzt" Click="Menu_Sleep"/>
                     <Separator/>
@@ -156,6 +167,15 @@
                     <MenuItem Header="Piri beenden" Click="Menu_Exit"/>
                 </ContextMenu>
             </Canvas.ContextMenu>
+
+            <!-- Zubehör hinter Piri (Regenschirm). Wird mit Piri gespiegelt. -->
+            <Canvas x:Name="AccessoryLayer" Width="120" Height="120" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                <Canvas.RenderTransform>
+                    <ScaleTransform x:Name="AccessoryFlip" ScaleX="1"/>
+                </Canvas.RenderTransform>
+                <Image x:Name="UmbrellaImage" Source="/Accessories/umbrella.png" Stretch="Fill" Visibility="Collapsed"
+                       RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+            </Canvas>
 
             <Image x:Name="PiriSprite" Width="120" Height="120" Stretch="Fill"
                    RenderOptions.BitmapScalingMode="NearestNeighbor" RenderTransformOrigin="0.5,0.5">

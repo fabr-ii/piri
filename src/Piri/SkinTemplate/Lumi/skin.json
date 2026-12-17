@@ -2,5 +2,11 @@
   "scale": 3,
   "showClock": true,
   "clockX": 20.5,
-  "clockY": 31
+  "clockY": 31,
+  "eyes": [
+    "#E8434F",
+    "#7A1626"
+  ],
+  "umbrellaX": 8,
+  "umbrellaY": 25
 }

@@ -35,7 +35,7 @@ public class WeatherTests
     {
         var geo = Weather.ParseGeocode("""{"results":[{"name":"Berlin","latitude":52.52,"longitude":13.41}]}""");
         Assert.Equal(("Berlin"), geo!.Value.name);
-        var (temp, code) = Weather.ParseForecast("""{"current":{"temperature_2m":3.4,"weather_code":61}}""");
+        var (temp, code, _) = Weather.ParseForecast("""{"current":{"temperature_2m":3.4,"weather_code":61}}""");
         Assert.Equal(3.4, temp);
         Assert.Equal("Regen", Weather.Describe(code));
         Assert.Equal("3° Berlin", new WeatherNow(temp, code, "Berlin").Short);

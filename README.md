@@ -28,6 +28,14 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 
 ## Was Piri schon kann
 
+- **Wetter-Look:** Bei Sonne (tagsüber) trägt Piri eine Sonnenbrille, bei Regen hält er einen Schirm und es tröpfelt,
+  bei Schnee rieseln Flocken und bleiben unten liegen (tauen später wieder). Zum Ausprobieren:
+  Rechtsklick → „Wetter-Look testen“.
+- **Auf Fenster klettern:** Ab und zu springt Piri auf ein Fenster auf seinem Bildschirm und läuft auf der Kante herum.
+  Nur wenn über dem Fenster genug Platz ist, damit die PC-Anzeige sichtbar bleibt; maximierte oder verdeckte Fenster
+  lässt er in Ruhe. Wird das Fenster verschoben, fährt er mit; wird es zugemacht, fällt er runter. Klick = runterspringen.
+  Abschalten: Rechtsklick → „Auf Fenster klettern“ (Einstellung `ClimbWindows`).
+
 - Pixelart-Figur mit Lauf-, Blinzel- und Schlaf-Animation (schläft auf einem Kissen)
 - Uhrzeit dauerhaft auf Piris Bauch
 - Zeigt über sich dauerhaft CPU, RAM, GPU und freien SSD-Platz (Balken werden bei über 90 % rot)
@@ -72,6 +80,7 @@ Rechtsklick auf Piri → „Einstellungen öffnen“ (`%LOCALAPPDATA%\Piri\setti
 - `AutoGameMode` – Gaming-Modus automatisch (Standard: an)
 - `NoGameModePrograms` – Programme, die im Vollbild keinen Gaming-Modus auslösen (Browser, Videoplayer …). Eigene einfach dazuschreiben
 - `NightReminder` – nachts ans Schlafen erinnern (Standard: an)
+- `ClimbWindows` – ab und zu auf Fenster klettern (Standard: an)
 - `CheckForUpdates` – nach neuen Versionen schauen (Standard: an; installiert wird nur nach „Updaten“)
 - `AnthropicApiKey` – nur für die Claude-Hilfe. Alternativ `ant auth login` ausführen oder die Umgebungsvariable `ANTHROPIC_API_KEY` setzen; dann bleibt das Feld leer.
 

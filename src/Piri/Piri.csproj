@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <Resource Include="piri.ico" />
+    <Resource Include="Accessories\*.png" />
     <Resource Include="SkinTemplate\*.png" />
     <Resource Include="SkinTemplate\Lumi\*" />
   </ItemGroup>
