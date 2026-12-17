@@ -28,6 +28,9 @@ PAL = {
     "P": "#9C8BD6",   # Kissen
     "p": "#7464B0",   # Kissen Schatten
     "Q": "#C9BDF2",   # Kissen Licht
+    "T": "#F49AC1",   # Zunge
+    "D": "#8FD3FF",   # Wasser / Schweißtropfen
+    "O": "#E8F6FF",   # Glas
 }
 
 
@@ -111,7 +114,7 @@ def colored(cells, c):
     return {p: c for p in cells}
 
 
-def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0):
+def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal"):
     cv = Canvas()
     # Schwanz (hinter allem)
     tail = thick_line(14, 34, 7, 33, 1.0) | thick_line(7, 33, 4, 27 + bob_tail, 1.0)
@@ -139,12 +142,31 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0):
 
     # Augen
     for ex in (15.5, 24.5):
-        if blink:
+        if mood in ("drink", "vibe1", "vibe2"):
+            # fröhliche Augen ^ ^
+            cx = int(ex)
+            for dx, dy in ((-2, 21), (-1, 20), (0, 19), (1, 20), (2, 21)):
+                cv.set(cx + dx, dy, "e")
+        elif mood == "thirsty":
+            # müde, halb geschlossene Augen
+            eye = ellipse(ex, 20.5, 2.6, 2.0, lambda nx, ny: "e" if ny > 0.3 else "E")
+            cv.shape(eye, None, outline=False)
+            for x in range(int(ex) - 2, int(ex) + 3):
+                cv.set(x, 19, "K")
+        elif blink:
             for x in range(int(ex) - 2, int(ex) + 3):
                 cv.set(x, 20, "e")
         else:
             eye = ellipse(ex, 19.5, 2.6, 3.2, lambda nx, ny: "e" if ny > 0.55 else "E")
             cv.shape(eye, None, outline=False)
+
+    if mood == "thirsty":
+        cv.shape({(20, 24): "T", (20, 25): "T", (21, 25): "T"}, None)          # Zunge raus
+        cv.shape({(30, 9): "D", (30, 10): "D", (29, 10): "D", (31, 10): "D", (30, 11): "D"}, None)  # Schweißtropfen
+    if mood in ("vibe1", "vibe2"):
+        ny = 2 if mood == "vibe1" else 4                                      # Musiknote hüpft
+        note = {(34, ny + y): "Y" for y in range(5)} | {(35, ny): "Y", (36, ny + 1): "Y"} | {(32, ny + 4): "Y", (33, ny + 4): "Y", (33, ny + 5): "Y", (32, ny + 5): "Y"}
+        cv.shape(note, None)
 
     # Mütze: Kegel, der nach hinten (links) umkippt
     cap = {}
@@ -168,6 +190,20 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0):
     hx, hy = 31 + lantern_swing, 27
     cv.shape(colored(thick_line(25, 26, hx, hy, 1.4), "m"), None)
     cv.shape(colored(ellipse(hx + 0.5, hy + 0.5, 1.8, 1.6), "B"), None)
+
+    if mood == "drink":
+        # Glas Wasser statt Laterne, an den Mund gehoben
+        glass = {}
+        for y in range(hy - 6, hy + 1):
+            glass[(hx - 2, y)] = "O"
+            glass[(hx + 2, y)] = "O"
+            for x in range(hx - 1, hx + 2):
+                glass[(x, y)] = "D" if y >= hy - 4 else "O"
+        for x in range(hx - 2, hx + 3):
+            glass[(x, hy + 1)] = "O"
+        cv.shape(glass, None)
+        cv.shape(colored(ellipse(hx + 0.5, hy - 1, 1.6, 1.4), "B"), None)  # Pfote vorne am Glas
+        return cv
 
     # Laterne: Bügel, Deckel, Glas mit Flamme, Boden
     lx0 = hx - 1
@@ -255,6 +291,11 @@ FRAMES = {
     "walk1": draw_standing(legs=1, lantern_swing=1),
     "walk2": draw_standing(legs=2, lantern_swing=0, bob_tail=1),
     "blink": draw_standing(blink=True),
+    "thirsty": draw_standing(mood="thirsty"),
+    "thirsty2": draw_standing(mood="thirsty", bob_tail=1),
+    "drink": draw_standing(mood="drink"),
+    "vibe1": draw_standing(mood="vibe1", legs=1, bob_tail=1),
+    "vibe2": draw_standing(mood="vibe2", legs=2),
     "sleep": draw_sleeping(0),
     "sleep2": draw_sleeping(1),
 }

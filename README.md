@@ -37,7 +37,21 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 - „Nein“ = 3 Stunden Ruhe für diesen Vorschlag; keine Antwort nach 60 s = es passiert nichts
 - Windows-Systemprogramme, Virenschutz und Piri selbst werden nie vorgeschlagen
 - Jede ausgeführte Aktion steht in `%LOCALAPPDATA%\Piri\aktionen.log`
+- **Musik:** zeigt, was gerade läuft (Spotify bevorzugt), und wippt im Stehen im Takt mit
+- **Wetter:** aktuelles Wetter für deine Stadt (Open-Meteo, kein Konto nötig)
+- **Durst:** alle 2 Stunden wird Piri durstig. Trink selbst was und klick „Glas geben“ (oder auf Piri). Die Gläser von heute stehen neben 💧
+- **Frag Piri** (Rechtsklick): Uhrzeit, Wetter, PC, Musik beantwortet er selbst. Bei schwierigen Fragen fragt er erst, ob er Claude um Hilfe bitten darf
 - Stiehlt nie den Fokus
+
+## Einstellungen
+
+Rechtsklick auf Piri → „Einstellungen öffnen“ (`%LOCALAPPDATA%\Piri\settings.json`):
+
+- `City` – Stadt fürs Wetter (Standard: Berlin)
+- `ThirstMinutes` – wie oft Piri Durst bekommt (Standard: 120)
+- `AnthropicApiKey` – nur für die Claude-Hilfe. Alternativ `ant auth login` ausführen oder die Umgebungsvariable `ANTHROPIC_API_KEY` setzen; dann bleibt das Feld leer.
+
+Danach Piri neu starten.
 
 ## Grundregel
 
@@ -49,7 +63,7 @@ Piri macht **nie** etwas an deinem PC ohne deine ausdrückliche Bestätigung. Er
 2. ✅ Pixelart-Figur + PC-Anzeige (weitere Animationen wie Durst/Trinken/Mitwippen folgen mit den Extras)
 
 3. ✅ PC-Überwachung mit Vorschlägen + Bestätigung
-4. Extras: Spotify „läuft gerade“, Wetter, Trink-Erinnerung alle 2 h, Claude-Hilfe auf Nachfrage
+4. ✅ Extras: Musik, Wetter, Trink-Erinnerung, Claude-Hilfe auf Nachfrage
 
 ## Aufbau
 

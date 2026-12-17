@@ -1,0 +1,53 @@
+using System;
+using System.IO;
+using System.Text.Json;
+
+namespace Piri;
+
+/// <summary>
+/// Einstellungen in %LOCALAPPDATA%\Piri\settings.json. Die Datei wird beim ersten Start angelegt
+/// und kann mit dem Editor geändert werden (Rechtsklick auf Piri → Einstellungen öffnen).
+/// </summary>
+internal sealed class Settings
+{
+    public string City { get; set; } = "Berlin";
+    public int ThirstMinutes { get; set; } = 120;
+    /// <summary>Optional. Leer lassen, wenn ANTHROPIC_API_KEY gesetzt ist oder `ant auth login` benutzt wurde.</summary>
+    public string? AnthropicApiKey { get; set; }
+
+    public static string Folder { get; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Piri");
+
+    public static string FilePath { get; } = Path.Combine(Folder, "settings.json");
+
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+    public static Settings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
+        }
+        catch
+        {
+            // Kaputte Datei: mit Standardwerten weitermachen.
+        }
+        var fresh = new Settings();
+        fresh.Save();
+        return fresh;
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, Json));
+        }
+        catch
+        {
+            // nicht schlimm
+        }
+    }
+}

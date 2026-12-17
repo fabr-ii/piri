@@ -10,4 +10,8 @@
     <EmbeddedResource Include="Sprites\piri.txt" LogicalName="Piri.Core.Sprites.piri.txt" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.22.0" />
+  </ItemGroup>
+
 </Project>

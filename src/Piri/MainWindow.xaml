@@ -61,7 +61,7 @@
     <Canvas x:Name="Stage">
 
         <!-- Sprechblase (Pixel-Look: eckig, dicker Rand) -->
-        <Border x:Name="Bubble" Visibility="Collapsed" MaxWidth="260"
+        <Border x:Name="Bubble" Visibility="Collapsed" MaxWidth="320"
                 Background="#FFFFF8E7" BorderBrush="#2A1E3A" BorderThickness="3" Padding="10,6">
             <StackPanel>
                 <TextBlock x:Name="BubbleText" TextWrapping="Wrap" FontSize="13"
@@ -78,6 +78,7 @@
 
         <!-- Dauerhafte PC-Anzeige über Piri -->
         <Border x:Name="StatsPanel" Background="#E61B1430" BorderBrush="#8E7CC3" BorderThickness="2" Padding="6,4">
+          <StackPanel>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -120,6 +121,14 @@
                 <TextBlock Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" x:Name="TempText" Text="CPU –  GPU –"
                            Style="{StaticResource StatValue}"/>
             </Grid>
+            <!-- Wetter + Gläser heute -->
+            <TextBlock x:Name="WeatherLine" Style="{StaticResource StatLabel}" FontWeight="Normal"
+                       FontFamily="Segoe UI Emoji, Consolas" Margin="0,3,0,0" Text="· Wetter lädt…"/>
+            <!-- Was gerade läuft -->
+            <TextBlock x:Name="MusicLine" Style="{StaticResource StatLabel}" FontWeight="Normal"
+                       Foreground="#7FFFE0" MaxWidth="200" TextTrimming="CharacterEllipsis"
+                       Margin="0,2,0,0" Visibility="Collapsed"/>
+          </StackPanel>
         </Border>
 
         <!-- Piri: Pixelart (40x40 Sprite, 3 Bildschirmpixel pro Sprite-Pixel) mit Uhr auf dem Bauch -->
@@ -130,9 +139,12 @@
             </Canvas.RenderTransform>
             <Canvas.ContextMenu>
                 <ContextMenu>
+                    <MenuItem Header="Frag Piri…" Click="Menu_Ask"/>
                     <MenuItem Header="Wie spät ist es?" Click="Menu_Time"/>
+                    <MenuItem Header="Piri was zu trinken geben" Click="Menu_Drink"/>
                     <MenuItem Header="Schlaf jetzt" Click="Menu_Sleep"/>
                     <Separator/>
+                    <MenuItem Header="Einstellungen öffnen" Click="Menu_Settings"/>
                     <MenuItem Header="Piri beenden" Click="Menu_Exit"/>
                 </ContextMenu>
             </Canvas.ContextMenu>

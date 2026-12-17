@@ -29,6 +29,14 @@ public partial class MainWindow : Window
     private readonly ProcessSampler _processes = new();
     private readonly TemperatureReader _temps = new();
     private readonly SuggestionEngine _suggestions = new();
+    private readonly Settings _settings = Settings.Load();
+    private readonly MediaWatcher _media = new();
+    private readonly WeatherService _weather = new();
+    private readonly ThirstTracker _thirst;
+    private WeatherNow? _weatherNow;
+    private MediaWatcher.NowPlaying? _nowPlaying;
+    private bool _thirsty;
+    private double _drinkTimeLeft;
     private Suggestion? _openQuestion;
     private int _tick;
     private double? _tempFolderGb;
@@ -49,6 +57,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         LoadFrames();
+        _thirst = new ThirstTracker(DateTime.Now, TimeSpan.FromMinutes(Math.Max(15, _settings.ThirstMinutes)));
         _walk = new WalkController(0, Width - PiriHost.Width);
 
         SourceInitialized += OnSourceInitialized;
@@ -92,6 +101,8 @@ public partial class MainWindow : Window
         SizeChanged += (_, _) => UpdateBounds();
         UpdateBounds();
         BellyClock.Text = DateTime.Now.ToString("HH:mm");
+        UpdateWeatherLine();
+        _ = RefreshWeatherAsync();
 
         Say("Hallo! Ich bin Piri. Ich pass ab jetzt auf deinen PC auf.", 6);
     }
@@ -134,13 +145,16 @@ public partial class MainWindow : Window
         _lastFrame = now;
         _time += dt;
 
-        _walk.Paused = _sleeping || Bubble.Visibility == Visibility.Visible;
+        _walk.Paused = _sleeping || _thirsty || _drinkTimeLeft > 0 || Bubble.Visibility == Visibility.Visible;
         _walk.Update(dt);
 
         var walking = _walk.State == WalkState.Walking && !_walk.Paused;
         FlipTransform.ScaleX = _walk.Direction;
         // Hüpfen in ganzen Sprite-Pixeln (3 px), damit die Pixelart scharf bleibt.
-        BobTransform.Y = walking ? -3 * Math.Round(Math.Abs(Math.Sin(_time * 8))) : 0;
+        var vibing = _nowPlaying != null && !walking && !_sleeping;
+        BobTransform.Y = walking ? -3 * Math.Round(Math.Abs(Math.Sin(_time * 8)))
+                       : vibing ? -3 * Math.Round(Math.Abs(Math.Sin(_time * Math.PI))) : 0;
+        if (_drinkTimeLeft > 0) _drinkTimeLeft -= dt;
         BellyClock.Visibility = _sleeping ? Visibility.Collapsed : Visibility.Visible;
 
         var spriteTop = ActualHeight - PiriHost.Height - GroundMargin;
@@ -167,6 +181,9 @@ public partial class MainWindow : Window
     private string PickFrame(bool walking, double dt)
     {
         if (_sleeping) return (int)(_time / 1.6) % 2 == 0 ? "sleep" : "sleep2";   // ruhiges Atmen
+        if (_drinkTimeLeft > 0) return "drink";
+        if (_thirsty) return (int)(_time / 0.6) % 2 == 0 ? "thirsty" : "thirsty2";
+        if (_nowPlaying != null && !walking) return (int)(_time / 0.5) % 2 == 0 ? "vibe1" : "vibe2";  // wippt im Takt
         if (_blinking) return "blink";
         if (!walking) return (int)(_time / 0.8) % 2 == 0 ? "idle" : "idle2";      // Schwanz wippt
         _walkAnim += dt;
@@ -224,6 +241,9 @@ public partial class MainWindow : Window
         await RefreshStatsAsync();
         _tick++;
         if (_tick % 5 == 0) await CheckForSuggestionsAsync();
+        if (_tick % 3 == 0) await RefreshMusicAsync();
+        if (_tick % 1800 == 2) await RefreshWeatherAsync();   // alle 30 Minuten
+        CheckThirst();
 
         var announcement = _clock.Check(DateTime.Now);
         if (announcement != null)
@@ -263,6 +283,55 @@ public partial class MainWindow : Window
 
     private SystemStats? _lastStats;
 
+    // ---------- Extras: Musik, Wetter, Durst ----------
+
+    private async Task RefreshMusicAsync()
+    {
+        var before = _nowPlaying;
+        _nowPlaying = await _media.ReadAsync();
+        if (_nowPlaying is { } np)
+        {
+            MusicLine.Text = "♪ " + (string.IsNullOrEmpty(np.Artist) ? np.Title : $"{np.Artist} – {np.Title}");
+            MusicLine.Visibility = Visibility.Visible;
+            if (before?.Title != np.Title && !_sleeping && _openQuestion == null && before != null)
+                Say($"Ooh, {np.Title}! Guter Song.", 4);
+        }
+        else
+        {
+            MusicLine.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async Task RefreshWeatherAsync()
+    {
+        _weatherNow = await _weather.ReadAsync(_settings.City) ?? _weatherNow;
+        UpdateWeatherLine();
+    }
+
+    private void UpdateWeatherLine()
+    {
+        var drinks = _thirst.DrinksToday(DateTime.Now);
+        var weather = _weatherNow is { } w ? $"{w.Icon} {w.Short}" : "· kein Wetter";
+        WeatherLine.Text = $"{weather}   💧 {drinks}";
+    }
+
+    private void CheckThirst()
+    {
+        if (_thirsty || _sleeping || _openQuestion != null || !_thirst.IsThirsty(DateTime.Now)) return;
+        _thirsty = true;
+        Ask(new Suggestion("thirst", "Puh, ich hab sooo Durst… Trink du bitte auch ein Glas Wasser! Gibst du mir was?",
+            SuggestionAction.InfoOnly), yesLabel: "Glas geben", allowNo: false, seconds: 600);
+    }
+
+    private void GiveDrink()
+    {
+        _thirsty = false;
+        _thirst.Drink(DateTime.Now);
+        _drinkTimeLeft = 3;
+        UpdateWeatherLine();
+        Say("*schlürf* Ahh, danke! Hast du auch was getrunken? 💧", 5);
+    }
+
     /// <summary>Alle 5 Sekunden: Programme messen, Temperaturen lesen und ggf. etwas vorschlagen.</summary>
     private async Task CheckForSuggestionsAsync()
     {
@@ -296,16 +365,15 @@ public partial class MainWindow : Window
     private bool _checking;
 
     /// <summary>Zeigt einen Vorschlag mit Ja/Nein (bzw. "Okay" bei reinen Hinweisen).</summary>
-    private void Ask(Suggestion suggestion)
+    private void Ask(Suggestion suggestion, string? yesLabel = null, bool? allowNo = null, double seconds = 60)
     {
         WakeUp();
         _openQuestion = suggestion;
         _suggestions.MarkShown(suggestion, DateTime.Now);
         var info = suggestion.Action == SuggestionAction.InfoOnly;
-        YesButton.Content = info ? "Okay" : "Ja";
-        NoButton.Visibility = info ? Visibility.Collapsed : Visibility.Visible;
-        BubbleButtons.Visibility = Visibility.Visible;
-        Say(suggestion.Text, 60);
+        YesButton.Content = yesLabel ?? (info ? "Okay" : "Ja");
+        NoButton.Visibility = (allowNo ?? !info) ? Visibility.Visible : Visibility.Collapsed;
+        Say(suggestion.Text, seconds);
         BubbleButtons.Visibility = Visibility.Visible;
     }
 
@@ -322,7 +390,25 @@ public partial class MainWindow : Window
 
         if (timedOut)
         {
-            Bubble.Visibility = Visibility.Collapsed;  // keine Antwort = nichts tun
+            Bubble.Visibility = Visibility.Collapsed;  // keine Antwort = nichts tun (Durst bleibt aber)
+            return;
+        }
+
+        if (q.Key == "thirst")
+        {
+            GiveDrink();
+            return;
+        }
+
+        if (q.Key == "claude")
+        {
+            if (!yes)
+            {
+                Say("Okay, dann behalte ich das für mich.", 4);
+                return;
+            }
+            Say("Moment, ich frage Claude…", 30);
+            _ = AskClaudeAsync(q.Target!);
             return;
         }
 
@@ -368,6 +454,11 @@ public partial class MainWindow : Window
 
     private void Piri_Click(object sender, MouseButtonEventArgs e)
     {
+        if (_thirsty && _openQuestion == null)
+        {
+            GiveDrink();
+            return;
+        }
         if (_sleeping)
         {
             WakeUp();
@@ -392,6 +483,80 @@ public partial class MainWindow : Window
     }
 
     private void Menu_Exit(object sender, RoutedEventArgs e) => Close();
+
+    private void Menu_Drink(object sender, RoutedEventArgs e)
+    {
+        if (_openQuestion?.Key == "thirst") AnswerQuestion(true);
+        else GiveDrink();
+    }
+
+    private void Menu_Settings(object sender, RoutedEventArgs e)
+    {
+        _settings.Save();
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe", $"\"{Settings.FilePath}\"")
+            { UseShellExecute = true });
+        Say("Speichern und mich neu starten, dann gilt's.", 5);
+    }
+
+    // ---------- Frag Piri ----------
+
+    private void Menu_Ask(object sender, RoutedEventArgs e)
+    {
+        if (_openQuestion != null) return;
+        WakeUp();
+        var dlg = new AskWindow();
+        var p = PiriHost.PointToScreen(new Point(0, 0));
+        var source = PresentationSource.FromVisual(this);
+        var m = source?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+        var dip = m.Transform(p);
+        dlg.Left = Math.Max(0, dip.X - 100);
+        dlg.Top = Math.Max(0, dip.Y - 120);
+        if (dlg.ShowDialog() == true && dlg.Question is { } q) Answer(q);
+    }
+
+    private void Answer(string question)
+    {
+        var now = DateTime.Now;
+        switch (AskRouter.Classify(question))
+        {
+            case AskTopic.Time:
+                Say($"Es ist {now:HH:mm} Uhr, {now.ToString("dddd, d. MMMM", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))}.", 6);
+                break;
+            case AskTopic.Weather:
+                Say(_weatherNow is { } w
+                    ? $"In {w.City} sind es {w.TemperatureC:0} °C, {w.Description}."
+                    : "Ich hab gerade kein Wetter. Bin ich offline?", 6);
+                break;
+            case AskTopic.Pc:
+                Say(_lastStats is { } s
+                    ? $"CPU {s.CpuText}, RAM {s.RamText}, GPU {s.GpuText}, SSD {s.DiskText}. "
+                      + (s.CpuPercent > 80 || s.RamPercent > 85 ? "Ganz schön was los!" : "Alles entspannt.")
+                    : "Moment, ich messe noch…", 7);
+                break;
+            case AskTopic.Music:
+                Say(_nowPlaying is { } np ? $"Gerade läuft {np.Title} von {np.Artist}. 🎶" : "Gerade läuft keine Musik.", 6);
+                break;
+            case AskTopic.Drink:
+                Say($"Ich hab heute {_thirst.DrinksToday(now)} Gläser bekommen. Und du? Trink was! 💧", 6);
+                break;
+            case AskTopic.Greeting:
+                Say("Hey! Schön, dass du mit mir redest. 😊", 4);
+                break;
+            default:
+                Ask(new Suggestion("claude", "Hm, das ist knifflig. Darf ich Claude um Hilfe fragen?",
+                    SuggestionAction.InfoOnly, question), yesLabel: "Ja", allowNo: true);
+                break;
+        }
+    }
+
+    private async Task AskClaudeAsync(string question)
+    {
+        var ctx = _lastStats is { } s
+            ? $"CPU {s.CpuText}, RAM {s.RamText}, GPU {s.GpuText}, SSD {s.DiskText}, CPU-Temp {_cpuTemp?.ToString("0") ?? "?"} °C, GPU-Temp {_gpuTemp?.ToString("0") ?? "?"} °C"
+            : "unbekannt";
+        var answer = await new ClaudeHelper(_settings.AnthropicApiKey).AskAsync(question, ctx);
+        Say(answer, Math.Clamp(answer.Length / 12.0, 8, 40));
+    }
 }
 
 internal static class Native
