@@ -172,33 +172,61 @@ def draw_standing(mood="normal", legs=0, staff_dx=0, look=(0, 0), note=None):
 
 
 def draw_sleeping(breath=0):
+    """Lumi schläft bäuchlings auf ihrem aufgeschlagenen Zauberbuch, die Füße wippen in der Luft."""
     cv = Canvas()
-    pillow = {p: ("Q" if p[1] <= 32 else ("p" if p[1] >= 37 else "P")) for p in ellipse(19, 35, 15, 4.2)}
-    cv.shape(pillow, None)
-    # Stab liegt hinter dem Kissen
-    cv.shape(colored(thick_line(24, 31, 38, 31, 0.6), "L"), None)
-    cv.shape({p: "G" for p in ellipse(37, 29, 1.8, 2.0)}, None)
-    # Körper unter dem Umhang
-    cv.shape(ellipse(25, 30 - breath, 8, 4.5 + breath, cloak), None)
-    # Kopf auf dem Kissen
-    cv.shape({p: "F" for p in polygon([(5, 28), (0, 24), (6, 25)])}, None)
-    cv.shape(ellipse(13, 26, 8, 6.5, lambda nx, ny: "f" if ny > 0.7 else "F"), None)
+    # Zauberbuch: Einband + zwei gewölbte Seiten + Lesezeichen
+    cover = {(x, y): "n" for x in range(2, 38) for y in range(34, 38)}
+    cv.shape(cover, None)
+    pages = {}
+    for x in range(3, 37):
+        bulge = 1 if x in (3, 36) else 0                 # Seiten wölben sich zur Mitte
+        top = 31 + bulge + (1 if x in (19, 20) else 0)   # Falz in der Mitte
+        for y in range(top, 35):
+            pages[(x, y)] = "T" if y == 34 else ("Q" if y == top else "O")
+    cv.shape(pages, None)
+    for x in range(6, 17, 2):                            # Textzeilen
+        cv.set(x, 33, "h")
+    for x in range(23, 34, 2):
+        cv.set(x, 33, "h")
+    cv.shape({(29, y): "R" for y in range(35, 39)}, None, outline=False)   # rotes Lesezeichen
+    # Stab liegt quer hinter dem Buch, Kristall glimmt
+    cv.shape(colored(thick_line(22, 29, 38, 27, 0.6), "L"), None)
+    cv.shape({p: "G" for p in ellipse(37, 26, 1.6, 1.9)}, None)
+    # Beine angewinkelt nach oben, Füße wippen (breath = andere Stellung)
+    for fx, lift in ((29, 0), (32, 1 - breath)):        # Füße wippen abwechselnd
+        top_y = 23 - lift - (breath if fx == 29 else 0)
+        cv.shape(colored(thick_line(fx - 1, 29, fx, top_y + 1, 0.9), "n"), None)
+        cv.shape(colored(ellipse(fx + 0.5, top_y, 1.4, 1.0), "l"), None)
+    # Körper bäuchlings unter dem Umhang
+    cv.shape(ellipse(24, 29, 8, 3.6, cloak), None)
+    cv.shape({(x, 32): "T" for x in range(18, 31)}, None, outline=False)
+    # Arme unter dem Kopf verschränkt
+    cv.shape(colored(ellipse(16, 30, 5, 1.6), "N"), None)
+    cv.shape({p: "F" for p in ellipse(12, 30, 1.4, 1.1)} | {p: "F" for p in ellipse(19, 30.5, 1.4, 1.1)}, None)
+    # Kopf liegt mit der Wange auf den Armen
+    cv.shape({p: "F" for p in polygon([(7, 26), (1, 21), (8, 23)])}, None)
+    cv.shape(ellipse(14, 25, 7.5, 6, lambda nx, ny: "f" if ny > 0.7 else "F"), None)
     hair = {}
-    for p in ellipse(13, 22.5, 9, 5.5):
-        if p[1] <= 24:
-            hair[p] = "h" if p[0] < 10 else "H"
-    for x in range(5, 22):
-        for y in range(23, 25 if x % 4 in (0, 1) else 24):
+    for p in ellipse(14, 21.5, 8.5, 5.5):
+        if p[1] <= 23:
+            hair[p] = "j" if (p[1] <= 18 and 11 <= p[0] <= 17) else ("h" if p[0] < 9 else "H")
+    for x in range(7, 22):
+        for y in range(22, 24 if x % 4 in (0, 1) else 23):
             hair[(x, y)] = "H"
-    for x in range(19, 23):
-        for y in range(22, 30):
-            hair[(x, y)] = "H"
+    for x in range(20, 23):
+        for y in range(21, 28):
+            hair[(x, y)] = "h"
     cv.shape(hair, None)
-    cv.shape({(17, 18): "Y", (16, 19): "Y", (17, 19): "Y", (18, 19): "Y", (17, 20): "y"}, None)
-    for ex in (9, 15):
-        for x in range(ex - 1, ex + 2):
-            cv.set(x, 27, "K")
-    cv.set(8, 29, "P"); cv.set(16, 29, "P")
+    cv.shape({(18, 16): "Y", (17, 17): "Y", (18, 17): "Y", (19, 17): "Y", (18, 18): "y"}, None)
+    for ex in (11, 17):                                  # geschlossene Augen
+        cv.set(ex - 1, 25, "K"); cv.set(ex, 26, "K"); cv.set(ex + 1, 26, "K"); cv.set(ex + 2, 25, "K")
+    cv.set(9, 27, "P"); cv.set(18, 27, "P")
+    cv.set(13, 28, "R")
+    # Schlafblase an der Nase, wird größer/kleiner
+    r = 1.2 + breath * 0.8
+    bubble = {p: "D" for p in ellipse(5, 28 - breath, r, r)}
+    cv.shape(bubble, None, outline=False)
+    cv.set(int(5 - r / 2), int(27 - breath), "E")
     return cv
 
 
