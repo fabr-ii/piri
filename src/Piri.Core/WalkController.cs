@@ -5,6 +5,8 @@ public enum WalkState
 {
     Walking,
     Idle,
+    /// <summary>Kleines Nickerchen auf dem Kissen, wacht von selbst wieder auf.</summary>
+    Napping,
 }
 
 /// <summary>
@@ -43,6 +45,30 @@ public sealed class WalkController
     /// <summary>Solange true, bleibt Piri stehen (z. B. während er etwas sagt).</summary>
     public bool Paused { get; set; }
 
+    /// <summary>Darf Piri gerade ein Nickerchen machen? (z. B. nicht, wenn Musik läuft)</summary>
+    public bool CanNap { get; set; }
+
+    /// <summary>Wahrscheinlichkeit, dass Piri nach dem Laufen ein Nickerchen macht statt nur zu stehen.</summary>
+    public double NapChance { get; set; } = 0.2;
+
+    /// <summary>Wird true, wenn Piri gerade von selbst aufgewacht ist. Mit <see cref="ConsumeWokeUp"/> abholen.</summary>
+    public bool WokeUp { get; private set; }
+
+    public bool ConsumeWokeUp()
+    {
+        var w = WokeUp;
+        WokeUp = false;
+        return w;
+    }
+
+    /// <summary>Weckt Piri sofort auf (z. B. durch Klick oder wenn Musik startet).</summary>
+    public void WakeUp()
+    {
+        if (State != WalkState.Napping) return;
+        State = WalkState.Idle;
+        _stateTimeLeft = 2;
+    }
+
     public void SetBounds(double minX, double maxX)
     {
         if (maxX < minX) throw new ArgumentException("maxX muss >= minX sein.");
@@ -57,6 +83,17 @@ public sealed class WalkController
         if (seconds <= 0 || Paused) return;
 
         _stateTimeLeft -= seconds;
+
+        if (State == WalkState.Napping)
+        {
+            if (!CanNap) WakeUp();
+            else if (_stateTimeLeft <= 0)
+            {
+                WakeUp();
+                WokeUp = true;
+            }
+            return;
+        }
 
         if (State == WalkState.Walking)
         {
@@ -81,7 +118,13 @@ public sealed class WalkController
 
     private void StartIdle()
     {
+        if (CanNap && _random.NextDouble() < NapChance)
+        {
+            State = WalkState.Napping;
+            _stateTimeLeft = 60 + _random.NextDouble() * 180;   // 1–4 Minuten Nickerchen
+            return;
+        }
         State = WalkState.Idle;
-        _stateTimeLeft = 2 + _random.NextDouble() * 5;   // 2–7 s stehen bleiben
+        _stateTimeLeft = 3 + _random.NextDouble() * 12;   // 3–15 s einfach rumstehen
     }
 }

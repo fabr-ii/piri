@@ -1,12 +1,14 @@
 using System;
+using System.IO.MemoryMappedFiles;
 using System.Linq;
+using Piri.Core;
 using LibreHardwareMonitor.Hardware;
 
 namespace Piri;
 
 /// <summary>
-/// Liest CPU- und GPU-Temperatur über LibreHardwareMonitor.
-/// Die CPU-Temperatur gibt es meist nur, wenn Piri als Administrator läuft; sonst bleibt sie leer.
+/// Liest CPU- und GPU-Temperatur. CPU zuerst aus Core Temp (läuft ohne Admin, wenn Core Temp offen ist),
+/// sonst über LibreHardwareMonitor (CPU dann meist nur als Administrator). GPU über LibreHardwareMonitor.
 /// </summary>
 internal sealed class TemperatureReader : IDisposable
 {
@@ -14,6 +16,33 @@ internal sealed class TemperatureReader : IDisposable
     private bool _failed;
 
     public (double? cpu, double? gpu) Read()
+    {
+        var (cpu, gpu) = ReadLibre();
+        return (ReadCoreTemp() ?? cpu, gpu);
+    }
+
+    /// <summary>Liest bei Core Temp mit. Null, wenn Core Temp nicht läuft.</summary>
+    private static double? ReadCoreTemp()
+    {
+        foreach (var name in new[] { CoreTempData.MappingName, CoreTempData.LegacyMappingName })
+        {
+            try
+            {
+                using var map = MemoryMappedFile.OpenExisting(name, MemoryMappedFileRights.Read);
+                using var view = map.CreateViewAccessor(0, CoreTempData.MinSize, MemoryMappedFileAccess.Read);
+                var buffer = new byte[CoreTempData.MinSize];
+                view.ReadArray(0, buffer, 0, buffer.Length);
+                if (CoreTempData.HottestCoreC(buffer) is { } t) return t;
+            }
+            catch
+            {
+                // Core Temp läuft nicht (oder ältere Version) – nächsten Namen probieren.
+            }
+        }
+        return null;
+    }
+
+    private (double? cpu, double? gpu) ReadLibre()
     {
         if (_failed) return (null, null);
         try

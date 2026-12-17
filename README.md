@@ -27,7 +27,7 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 - Läuft ganz unten am Rand des Zweitbildschirms hin und her (für automatisch ausgeblendete Taskleiste; ohne Zweitbildschirm: Hauptbildschirm)
 - Sagt jede volle und halbe Stunde die Uhrzeit in einer Sprechblase
 - Linksklick: Piri sagt etwas · Rechtsklick: Menü (Uhrzeit, Schlafen, Beenden)
-- Zeigt CPU- und GPU-Temperatur (CPU-Temperatur meist nur, wenn Piri als Administrator gestartet wird)
+- Zeigt CPU- und GPU-Temperatur. Die CPU-Temperatur liest Piri bei **Core Temp** mit (einfach Core Temp laufen lassen, kein Admin nötig)
 - Macht Vorschläge mit **Ja/Nein**-Knöpfen, z. B.:
   - RAM fast voll → großes Programm sanft schließen (wie Klick aufs X, kein Abschießen)
   - Programm zieht über eine Minute lang mehr als 50 % CPU → schließen?
@@ -41,6 +41,8 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 - **Wetter:** aktuelles Wetter für deine Stadt (Open-Meteo, kein Konto nötig)
 - **Durst:** alle 2 Stunden wird Piri durstig. Trink selbst was und klick „Glas geben“ (oder auf Piri). Die Gläser von heute stehen neben 💧
 - **Frag Piri** (Rechtsklick): Uhrzeit, Wetter, PC, Musik beantwortet er selbst. Bei schwierigen Fragen fragt er erst, ob er Claude um Hilfe bitten darf
+- Ohne Musik macht Piri zwischendurch Nickerchen auf seinem Kissen und steht von selbst wieder auf (Klick weckt ihn)
+- **Autostart:** Rechtsklick → „Mit Windows starten“
 - Stiehlt nie den Fokus
 
 ## Einstellungen

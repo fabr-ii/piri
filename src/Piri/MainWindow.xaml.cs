@@ -103,6 +103,7 @@ public partial class MainWindow : Window
         BellyClock.Text = DateTime.Now.ToString("HH:mm");
         UpdateWeatherLine();
         _ = RefreshWeatherAsync();
+        AutostartItem.IsChecked = Autostart.IsEnabled;
 
         Say("Hallo! Ich bin Piri. Ich pass ab jetzt auf deinen PC auf.", 6);
     }
@@ -146,7 +147,11 @@ public partial class MainWindow : Window
         _time += dt;
 
         _walk.Paused = _sleeping || _thirsty || _drinkTimeLeft > 0 || Bubble.Visibility == Visibility.Visible;
+        _walk.CanNap = _nowPlaying == null && _openQuestion == null && !_thirsty;   // ohne Musik darf er dösen
         _walk.Update(dt);
+        if (_walk.ConsumeWokeUp() && Bubble.Visibility != Visibility.Visible)
+            Say(Phrases.Random(Phrases.WakeUp, _random), 3);
+        var napping = _walk.State == WalkState.Napping;
 
         var walking = _walk.State == WalkState.Walking && !_walk.Paused;
         FlipTransform.ScaleX = _walk.Direction;
@@ -155,7 +160,8 @@ public partial class MainWindow : Window
         BobTransform.Y = walking ? -3 * Math.Round(Math.Abs(Math.Sin(_time * 8)))
                        : vibing ? -3 * Math.Round(Math.Abs(Math.Sin(_time * Math.PI))) : 0;
         if (_drinkTimeLeft > 0) _drinkTimeLeft -= dt;
-        BellyClock.Visibility = _sleeping ? Visibility.Collapsed : Visibility.Visible;
+        BellyClock.Visibility = _sleeping || napping ? Visibility.Collapsed : Visibility.Visible;
+        Zzz.Visibility = _sleeping || napping ? Visibility.Visible : Visibility.Collapsed;
 
         var spriteTop = ActualHeight - PiriHost.Height - GroundMargin;
         Canvas.SetLeft(PiriHost, _walk.X);
@@ -180,7 +186,8 @@ public partial class MainWindow : Window
 
     private string PickFrame(bool walking, double dt)
     {
-        if (_sleeping) return (int)(_time / 1.6) % 2 == 0 ? "sleep" : "sleep2";   // ruhiges Atmen
+        if (_sleeping || _walk.State == WalkState.Napping)
+            return (int)(_time / 1.6) % 2 == 0 ? "sleep" : "sleep2";   // ruhiges Atmen
         if (_drinkTimeLeft > 0) return "drink";
         if (_thirsty) return (int)(_time / 0.6) % 2 == 0 ? "thirsty" : "thirsty2";
         if (_nowPlaying != null && !walking) return (int)(_time / 0.5) % 2 == 0 ? "vibe1" : "vibe2";  // wippt im Takt
@@ -448,12 +455,19 @@ public partial class MainWindow : Window
 
     private void WakeUp()
     {
+        _walk.WakeUp();
         _sleeping = false;
         Zzz.Visibility = Visibility.Collapsed;
     }
 
     private void Piri_Click(object sender, MouseButtonEventArgs e)
     {
+        if (_walk.State == WalkState.Napping && !_sleeping)
+        {
+            WakeUp();
+            Say("Hmpf… *gähn* Ich bin wach!", 3);
+            return;
+        }
         if (_thirsty && _openQuestion == null)
         {
             GiveDrink();
@@ -488,6 +502,22 @@ public partial class MainWindow : Window
     {
         if (_openQuestion?.Key == "thirst") AnswerQuestion(true);
         else GiveDrink();
+    }
+
+    private void Menu_Autostart(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Autostart.Set(AutostartItem.IsChecked);
+            Say(AutostartItem.IsChecked
+                ? "Juhu, ab jetzt starte ich mit Windows! Lass die Piri.exe am besten da liegen, wo sie jetzt ist."
+                : "Okay, ich starte nicht mehr automatisch.", 6);
+        }
+        catch (Exception ex)
+        {
+            AutostartItem.IsChecked = Autostart.IsEnabled;
+            Say("Das hat nicht geklappt: " + ex.Message, 5);
+        }
     }
 
     private void Menu_Settings(object sender, RoutedEventArgs e)

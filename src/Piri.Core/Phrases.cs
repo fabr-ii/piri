@@ -13,6 +13,14 @@ public static class Phrases
         "*gähn*",
     ];
 
+    public static readonly IReadOnlyList<string> WakeUp =
+    [
+        "*streck* Gut geschlafen!",
+        "*gähn* Wo war ich?",
+        "Mmmh, Power-Nap beendet.",
+        "Ich hab von Kühlpaste geträumt.",
+    ];
+
     public static string Random(IReadOnlyList<string> list, Random? random = null) =>
         list[(random ?? System.Random.Shared).Next(list.Count)];
 }
