@@ -3,12 +3,16 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write   # nötig, um bei Tags ein Release anzulegen
+  contents: write   # nötig, um bei jedem Push auf main ein Release anzulegen
+
+env:
+  # Jeder Build bekommt eine eigene Versionsnummer. Piri vergleicht sie mit seiner eigenen,
+  # um zu merken, dass es ein Update gibt.
+  PIRI_VERSION: 0.2.${{ github.run_number }}
 
 jobs:
   build:
@@ -24,7 +28,7 @@ jobs:
         run: dotnet restore Piri.sln
 
       - name: Build
-        run: dotnet build Piri.sln -c Release --no-restore
+        run: dotnet build Piri.sln -c Release --no-restore -p:Version=${{ env.PIRI_VERSION }}
 
       - name: Test
         run: dotnet test Piri.sln -c Release --no-build --logger "trx;LogFileName=results.trx"
@@ -34,7 +38,7 @@ jobs:
       - name: Publish Piri
         run: >
           dotnet publish src/Piri/Piri.csproj -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=false -p:DebugType=none
+          -p:PublishSingleFile=false -p:DebugType=none -p:Version=${{ env.PIRI_VERSION }}
           -o publish/Piri
 
       - name: Upload Piri
@@ -43,12 +47,19 @@ jobs:
           name: Piri-win-x64
           path: publish/Piri
 
+      # Bei jedem Push auf main: neue Version veröffentlichen. Piri findet sie darüber
+      # und fragt, ob er sich updaten soll.
       - name: Zip für Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: Compress-Archive -Path publish/Piri -DestinationPath publish/Piri-win-x64.zip
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: Compress-Archive -Path publish/Piri/* -DestinationPath publish/Piri-win-x64.zip
 
-      - name: Release (nur bei Tags wie v0.1.0)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.PIRI_VERSION }}
+          name: Piri ${{ env.PIRI_VERSION }}
+          target_commitish: ${{ github.sha }}
+          body: ${{ github.event.head_commit.message }}
+          make_latest: true
           files: publish/Piri-win-x64.zip

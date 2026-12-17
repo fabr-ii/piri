@@ -152,6 +152,7 @@
                     <Separator/>
                     <MenuItem x:Name="AutostartItem" Header="Mit Windows starten" IsCheckable="True" Click="Menu_Autostart"/>
                     <MenuItem Header="Einstellungen öffnen" Click="Menu_Settings"/>
+                    <MenuItem Header="Nach Updates suchen" Click="Menu_Update"/>
                     <MenuItem Header="Piri beenden" Click="Menu_Exit"/>
                 </ContextMenu>
             </Canvas.ContextMenu>

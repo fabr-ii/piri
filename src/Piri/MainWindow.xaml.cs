@@ -32,6 +32,9 @@ public partial class MainWindow : Window
     private readonly Settings _settings = Settings.Load();
     private readonly PiriState _state = PiriState.Load();
     private bool _gaming;
+    private ReleaseInfo? _pendingUpdate;
+    private DateTime _nextUpdateCheck = DateTime.Now.AddMinutes(1);
+    private bool _updating;
     private LoadedSkin? _skin;
     private readonly Debouncer _gameDebounce = new(3);   // 3 Prüfungen à 2 s = erst nach ~6 s umschalten
     private DateTime? _lastNightNag;
@@ -126,6 +129,7 @@ public partial class MainWindow : Window
         try { SkinLoader.EnsureFolder(); } catch { /* ohne Schreibrechte eben ohne Beispiel-Skins */ }
         if (_state.Skin != null) UseSkin(_state.Skin, quiet: true);
         BuildSkinMenu();
+        Updater.CleanUpOldUpdate();
 
         Say("Hallo! Ich bin Piri. Ich pass ab jetzt auf deinen PC auf.", 6);
     }
@@ -320,6 +324,7 @@ public partial class MainWindow : Window
         if (_tick % 1800 == 2) await RefreshWeatherAsync();   // alle 30 Minuten
         CheckThirst();
         CheckNight();
+        await CheckUpdateAsync();
 
         var announcement = _clock.Check(DateTime.Now);
         if (announcement != null)
@@ -709,6 +714,20 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (q.Key == "update")
+        {
+            if (!yes)
+            {
+                _state.DeclinedUpdate = q.Target;
+                _state.Save();
+                _pendingUpdate = null;
+                Say("Okay, ich bleib so. Unter Rechtsklick → Nach Updates suchen kannst du's später machen.", 5);
+                return;
+            }
+            _ = InstallUpdateAsync();
+            return;
+        }
+
         if (q.Key == "claude")
         {
             if (!yes)
@@ -923,6 +942,59 @@ public partial class MainWindow : Window
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe", $"\"{Settings.FilePath}\"")
             { UseShellExecute = true });
         Say("Speichern und mich neu starten, dann gilt's.", 5);
+    }
+
+    // ---------- Updates ----------
+
+    /// <summary>Schaut alle 6 Stunden nach einer neuen Version und fragt dann, ob Piri sich updaten soll.</summary>
+    private async Task CheckUpdateAsync()
+    {
+        if (!_settings.CheckForUpdates || _updating) return;
+        if (_pendingUpdate == null && DateTime.Now >= _nextUpdateCheck)
+        {
+            _nextUpdateCheck = DateTime.Now.AddHours(6);
+            var found = await Updater.CheckAsync();
+            if (found != null && found.Tag != _state.DeclinedUpdate) _pendingUpdate = found;
+        }
+        // Nicht mitten in eine andere Frage, ins Nickerchen oder beim Zocken platzen – dann eben später.
+        if (_pendingUpdate is { } r && _openQuestion == null && !_sleeping && !_thirsty && !_dragging)
+            AskUpdate(r);
+    }
+
+    private void AskUpdate(ReleaseInfo r) =>
+        Ask(new Suggestion("update", Updates.QuestionText(r), SuggestionAction.InfoOnly, r.Tag),
+            yesLabel: "Updaten", allowNo: true, seconds: 120);
+
+    private async void Menu_Update(object sender, RoutedEventArgs e)
+    {
+        if (_updating) return;
+        if (_openQuestion != null) AnswerQuestion(false, timedOut: true);
+        Say("Ich schau mal nach…", 10);
+        var found = await Updater.CheckAsync();
+        if (found == null)
+        {
+            Say($"Ich bin schon aktuell (Version {Updater.Current}). ✨", 5);
+            return;
+        }
+        _pendingUpdate = found;
+        AskUpdate(found);
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        if (_pendingUpdate is not { } r) return;
+        _updating = true;
+        Say("Ich lade mein Update… 📦", 120);
+        var error = await Updater.DownloadAndStartAsync(r);
+        if (error != null)
+        {
+            _updating = false;
+            Say(error, 8);
+            return;
+        }
+        Say("Bis gleich! Ich zieh mich nur kurz um. 🔄", 3);
+        await Task.Delay(1500);
+        Close();   // Der neue Piri wartet, bis ich zu bin, und startet dann selbst.
     }
 
     // ---------- Frag Piri ----------

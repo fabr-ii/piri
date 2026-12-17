@@ -13,12 +13,16 @@ hin und her, sagt jede halbe Stunde die Uhrzeit an und soll bald den PC überwac
 
 ## Piri starten
 
-1. Auf GitHub oben auf **Actions** klicken und den neuesten grünen Lauf öffnen.
-2. Unten unter **Artifacts** `Piri-win-x64` herunterladen und den Ordner entpacken (z. B. nach `C:\Tools\Piri`).
+1. Auf GitHub rechts unter **Releases** die neueste Version öffnen.
+2. `Piri-win-x64.zip` herunterladen und entpacken (z. B. nach `C:\Tools\Piri`, nicht nach `C:\Programme`).
 3. Im Ordner `Piri.exe` doppelklicken. Windows SmartScreen fragt evtl. nach: „Weitere Informationen“ → „Trotzdem ausführen“.
 
 Blockiert der Browser den Download („Gefährlicher Download blockiert“): Downloads öffnen (Strg+J) → beim Eintrag
 „Trotzdem herunterladen“ / „Beibehalten“. Piri ist nicht signiert, deshalb kennt der Browser die Datei nicht.
+
+**Updates:** Piri schaut alle 6 Stunden auf GitHub nach, ob es eine neue Version gibt, und fragt dann in einer
+Sprechblase. Erst nach „Updaten“ lädt er sie, startet kurz neu und ist wieder da. Sterne, Einstellungen und Skins
+bleiben erhalten. Von Hand: Rechtsklick → „Nach Updates suchen“. Beim Zocken fragt er nicht.
 
 Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unten rechts in der Taskleiste.
 
@@ -68,6 +72,7 @@ Rechtsklick auf Piri → „Einstellungen öffnen“ (`%LOCALAPPDATA%\Piri\setti
 - `AutoGameMode` – Gaming-Modus automatisch (Standard: an)
 - `NoGameModePrograms` – Programme, die im Vollbild keinen Gaming-Modus auslösen (Browser, Videoplayer …). Eigene einfach dazuschreiben
 - `NightReminder` – nachts ans Schlafen erinnern (Standard: an)
+- `CheckForUpdates` – nach neuen Versionen schauen (Standard: an; installiert wird nur nach „Updaten“)
 - `AnthropicApiKey` – nur für die Claude-Hilfe. Alternativ `ant auth login` ausführen oder die Umgebungsvariable `ANTHROPIC_API_KEY` setzen; dann bleibt das Feld leer.
 
 Danach Piri neu starten.
@@ -89,4 +94,4 @@ Piri macht **nie** etwas an deinem PC ohne deine ausdrückliche Bestätigung. Er
 - `src/Piri` – die Windows-App (C#, .NET 8, WPF)
 - `src/Piri.Core` – Logik ohne Fenster (testbar auf jedem System)
 - `tests/Piri.Core.Tests` – Tests
-- `.github/workflows/ci.yml` – baut, testet und erstellt `Piri.exe` bei jedem Push; Tags `v*` erzeugen ein Release
+- `.github/workflows/ci.yml` – baut, testet und veröffentlicht bei jedem Push auf `main` ein Release `v0.2.<Laufnummer>`, das Piris Update-Suche findet

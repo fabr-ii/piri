@@ -15,6 +15,8 @@ internal sealed class PiriState
     public DateTime DrinksDay { get; set; } = DateTime.Today;
     public int DrinksToday { get; set; }
     public DateTime? LastDrink { get; set; }
+    /// <summary>Update, zu dem Fabi "Nein" gesagt hat – danach wird erst bei einer noch neueren Version gefragt.</summary>
+    public string? DeclinedUpdate { get; set; }
 
     private static string FilePath => Path.Combine(Settings.Folder, "state.json");
 
