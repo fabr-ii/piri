@@ -49,6 +49,17 @@ public static class GameModeDetector
 
     public readonly record struct Rect(int Left, int Top, int Right, int Bottom);
 
+    /// <summary>Browser und Videoplayer: Vollbild heißt hier Video schauen, nicht zocken.</summary>
+    public static readonly IReadOnlyList<string> DefaultIgnoredPrograms =
+    [
+        "chrome", "msedge", "firefox", "opera", "opera_gx", "brave", "vivaldi", "arc", "librewolf", "waterfox",
+        "vlc", "mpc-hc", "mpc-hc64", "mpc-be", "mpv", "potplayer", "potplayermini64", "wmplayer", "Video.UI",
+        "Microsoft.Media.Player", "Netflix", "Spotify", "PowerPnt", "POWERPNT",
+    ];
+
+    public static bool IsIgnored(string? program, IEnumerable<string> ignored) =>
+        program is not null && ignored.Any(i => string.Equals(i, program, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>
     /// Vollbild = Fenster bedeckt seinen ganzen Bildschirm, hat keinen Fensterrahmen und ist nicht nur maximiert.
     /// Wichtig: Maximierte Fenster (Browser, Discord, …) sind wegen der unsichtbaren Ränder sogar etwas

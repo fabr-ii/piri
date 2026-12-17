@@ -11,9 +11,10 @@ internal static class GameWatcher
     /// <summary>Name des Programms, das zuletzt als Vollbild erkannt wurde (zum Nachschauen).</summary>
     public static string? LastProgram { get; private set; }
 
-    public static bool IsGameRunning()
+    public static bool IsGameRunning(System.Collections.Generic.IEnumerable<string> ignoredPrograms)
     {
         var result = Check(out var program);
+        if (result && GameModeDetector.IsIgnored(program, ignoredPrograms)) return false;   // z. B. YouTube im Browser
         if (result) LastProgram = program;
         return result;
     }

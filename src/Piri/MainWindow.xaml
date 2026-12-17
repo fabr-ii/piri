@@ -146,6 +146,7 @@
                     <MenuItem Header="Wie spät ist es?" Click="Menu_Time"/>
                     <MenuItem Header="Piri was zu trinken geben" Click="Menu_Drink"/>
                     <MenuItem x:Name="OutfitMenu" Header="Outfit"/>
+                    <MenuItem x:Name="SkinMenu" Header="Skin" SubmenuOpened="SkinMenu_Opened"/>
                     <MenuItem x:Name="GameModeItem" Header="Gaming-Modus automatisch" IsCheckable="True" Click="Menu_GameMode"/>
                     <MenuItem Header="Schlaf jetzt" Click="Menu_Sleep"/>
                     <Separator/>

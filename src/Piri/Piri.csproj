@@ -22,6 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="SkinTemplate\*.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Piri.Core\Piri.Core.csproj" />
   </ItemGroup>
 

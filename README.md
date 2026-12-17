@@ -48,7 +48,10 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 
   ![Outfits](docs/piri-outfits.png)
 - **Nacht-Modus:** Zwischen 1 und 5 Uhr ist Piri müde, läuft langsamer, döst öfter und erinnert dich alle 30 Minuten ans Schlafengehen
-- **Gaming-Modus:** Läuft etwas im Vollbild, hält Piri still, zeigt nur noch eine Zeile (CPU, GPU, RAM, Temperaturen) und pausiert Animation, Prozess-Scans, Musik- und Wetterabfrage. Hitzewarnungen bleiben an
+- **Gaming-Modus:** Läuft ein Spiel im Vollbild (Browser und Videoplayer wie YouTube oder VLC zählen nicht), hält Piri still, zeigt nur noch eine Zeile (CPU, GPU, RAM, Temperaturen) und pausiert Animation, Prozess-Scans, Musik- und Wetterabfrage. Hitzewarnungen bleiben an
+- **Eigene Skins:** Rechtsklick → Skin → „Skin-Ordner öffnen“. Dort liegen Vorlage, leeres Blatt, Anleitung und ein Beispiel-Ordner `MeinSkin`. Ein Skin ist ein PNG mit 4 x 4 Feldern (Standard 160 x 160); Details in `LIESMICH.txt` im Ordner.
+
+  ![Skin-Anleitung](docs/skin-anleitung.png)
 - **Autostart:** Rechtsklick → „Mit Windows starten“
 - Stiehlt nie den Fokus
 
@@ -59,6 +62,7 @@ Rechtsklick auf Piri → „Einstellungen öffnen“ (`%LOCALAPPDATA%\Piri\setti
 - `City` – Stadt fürs Wetter (Standard: Berlin)
 - `ThirstMinutes` – wie oft Piri Durst bekommt (Standard: 120)
 - `AutoGameMode` – Gaming-Modus automatisch (Standard: an)
+- `NoGameModePrograms` – Programme, die im Vollbild keinen Gaming-Modus auslösen (Browser, Videoplayer …). Eigene einfach dazuschreiben
 - `NightReminder` – nachts ans Schlafen erinnern (Standard: an)
 - `AnthropicApiKey` – nur für die Claude-Hilfe. Alternativ `ant auth login` ausführen oder die Umgebungsvariable `ANTHROPIC_API_KEY` setzen; dann bleibt das Feld leer.
 

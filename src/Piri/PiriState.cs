@@ -10,6 +10,8 @@ internal sealed class PiriState
     /// <summary>Alle Gläser seit Beginn = Sterne.</summary>
     public int Stars { get; set; }
     public string Outfit { get; set; } = "cap";
+    /// <summary>Name des eigenen Skins (Ordner unter skins\) oder null für Piri.</summary>
+    public string? Skin { get; set; }
     public DateTime DrinksDay { get; set; } = DateTime.Today;
     public int DrinksToday { get; set; }
 

@@ -97,3 +97,15 @@ public class GameModeFalsePositiveTests
         Assert.False(d.Feed(false));
     }
 }
+
+public class IgnoredProgramTests
+{
+    [Fact]
+    public void Browsers_are_ignored_case_insensitive()
+    {
+        Assert.True(GameModeDetector.IsIgnored("Chrome", GameModeDetector.DefaultIgnoredPrograms));
+        Assert.True(GameModeDetector.IsIgnored("msedge", GameModeDetector.DefaultIgnoredPrograms));
+        Assert.False(GameModeDetector.IsIgnored("VALORANT-Win64-Shipping", GameModeDetector.DefaultIgnoredPrograms));
+        Assert.False(GameModeDetector.IsIgnored(null, GameModeDetector.DefaultIgnoredPrograms));
+    }
+}

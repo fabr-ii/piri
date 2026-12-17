@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private readonly Settings _settings = Settings.Load();
     private readonly PiriState _state = PiriState.Load();
     private bool _gaming;
+    private LoadedSkin? _skin;
     private readonly Debouncer _gameDebounce = new(3);   // 3 Prüfungen à 2 s = erst nach ~6 s umschalten
     private DateTime? _lastNightNag;
     private readonly MediaWatcher _media = new();
@@ -122,6 +123,8 @@ public partial class MainWindow : Window
         AutostartItem.IsChecked = Autostart.IsEnabled;
         GameModeItem.IsChecked = _settings.AutoGameMode;
         BuildOutfitMenu();
+        if (_state.Skin != null) UseSkin(_state.Skin, quiet: true);
+        BuildSkinMenu();
 
         Say("Hallo! Ich bin Piri. Ich pass ab jetzt auf deinen PC auf.", 6);
     }
@@ -184,7 +187,7 @@ public partial class MainWindow : Window
         BobTransform.Y = walking ? -3 * Math.Round(Math.Abs(Math.Sin(_time * 8)))
                        : vibing ? -3 * Math.Round(Math.Abs(Math.Sin(_time * Math.PI))) : 0;
         if (_drinkTimeLeft > 0) _drinkTimeLeft -= dt;
-        BellyClock.Visibility = _sleeping || napping ? Visibility.Collapsed : Visibility.Visible;
+        BellyClock.Visibility = _sleeping || napping || !_clockAllowed ? Visibility.Collapsed : Visibility.Visible;
         Zzz.Visibility = _sleeping || napping ? Visibility.Visible : Visibility.Collapsed;
 
         var spriteTop = ActualHeight - PiriHost.Height - GroundMargin - _lift;
@@ -214,8 +217,11 @@ public partial class MainWindow : Window
         return panelTop;
     }
 
-    private BitmapSource Frame(string name) =>
-        _frames.TryGetValue($"{_state.Outfit}/{name}", out var f) ? f : _frames[$"cap/{name}"];
+    private BitmapSource Frame(string name)
+    {
+        if (_skin != null && _skin.Frames.TryGetValue(name, out var custom)) return custom;
+        return _frames.TryGetValue($"{_state.Outfit}/{name}", out var f) ? f : _frames[$"cap/{name}"];
+    }
 
     private string PickFrame(bool walking, double dt)
     {
@@ -283,7 +289,7 @@ public partial class MainWindow : Window
         await RefreshStatsAsync();
         _tick++;
 
-        if (_tick % 2 == 0) SetGaming(_gameDebounce.Feed(_settings.AutoGameMode && GameWatcher.IsGameRunning()));
+        if (_tick % 2 == 0) SetGaming(_gameDebounce.Feed(_settings.AutoGameMode && GameWatcher.IsGameRunning(_settings.NoGameModePrograms)));
         if (_gaming)
         {
             // Im Spiel nur das Nötigste: Werte + Temperaturen, keine Animation, keine Prozess-Scans.
@@ -428,6 +434,93 @@ public partial class MainWindow : Window
         _state.Save();
         BuildOutfitMenu();
         Say($"Wie seh ich aus? ✨", 3);
+    }
+
+    // ---------- Eigene Skins ----------
+
+    private void SkinMenu_Opened(object sender, RoutedEventArgs e) => BuildSkinMenu();
+
+    private void BuildSkinMenu()
+    {
+        SkinMenu.Items.Clear();
+        var std = new MenuItem { Header = "Piri (Standard)", IsCheckable = true, IsChecked = _skin == null };
+        std.Click += (_, _) => UseSkin(null);
+        SkinMenu.Items.Add(std);
+        foreach (var name in SkinLoader.Available())
+        {
+            var item = new MenuItem { Header = name, IsCheckable = true, IsChecked = _skin?.Name == name };
+            item.Click += (_, _) => UseSkin(name);
+            SkinMenu.Items.Add(item);
+        }
+        SkinMenu.Items.Add(new Separator());
+        var open = new MenuItem { Header = "Skin-Ordner öffnen (mit Vorlage)…" };
+        open.Click += (_, _) => OpenSkinFolder();
+        SkinMenu.Items.Add(open);
+    }
+
+    private void UseSkin(string? name, bool quiet = false)
+    {
+        if (name == null)
+        {
+            _skin = null;
+        }
+        else
+        {
+            var loaded = SkinLoader.Load(name, out var error);
+            if (loaded == null)
+            {
+                if (!quiet) Say(error ?? "Der Skin klappt nicht.", 8);
+                name = null;
+            }
+            _skin = loaded;
+        }
+
+        _state.Skin = name;
+        _state.Save();
+        ApplySkinSize();
+        BuildSkinMenu();
+        OutfitMenu.IsEnabled = _skin == null;   // Outfits gibt's nur für den Standard-Piri
+        if (!quiet && _skin != null) Say($"Neuer Look: {_skin.Name}! ✨", 4);
+        else if (!quiet && name == null) Say("Wieder ganz der Alte!", 3);
+    }
+
+    /// <summary>Passt Größe und Bauch-Uhr an den Skin an.</summary>
+    private void ApplySkinSize()
+    {
+        int cell = 40, scale = 3;
+        double cx = 20.5, cy = 32;
+        var showClock = true;
+        if (_skin != null)
+        {
+            cell = _skin.CellSize;
+            scale = _skin.Config.EffectiveScale(cell);
+            (cx, cy) = _skin.Config.EffectiveClock(cell);
+            showClock = _skin.Config.ShowClock;
+        }
+        var size = cell * scale;
+        PiriHost.Width = PiriHost.Height = size;
+        PiriSprite.Width = PiriSprite.Height = size;
+        Canvas.SetLeft(BellyClock, cx * scale - BellyClock.Width / 2);
+        Canvas.SetTop(BellyClock, cy * scale - 8);
+        _clockAllowed = showClock;
+        UpdateBounds();
+    }
+
+    private bool _clockAllowed = true;
+
+    private void OpenSkinFolder()
+    {
+        try
+        {
+            SkinLoader.EnsureFolder();
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{SkinLoader.Folder}\"")
+                { UseShellExecute = true });
+            Say("Da liegt die Vorlage! Mal deinen Skin in einen eigenen Ordner, dann wähl ihn unter Skin aus.", 8);
+        }
+        catch (Exception ex)
+        {
+            Say("Ordner ging nicht auf: " + ex.Message, 5);
+        }
     }
 
     // ---------- Nacht ----------
@@ -791,6 +884,8 @@ public partial class MainWindow : Window
             AutostartItem.IsChecked = Autostart.IsEnabled;
         GameModeItem.IsChecked = _settings.AutoGameMode;
         BuildOutfitMenu();
+        if (_state.Skin != null) UseSkin(_state.Skin, quiet: true);
+        BuildSkinMenu();
             Say("Das hat nicht geklappt: " + ex.Message, 5);
         }
     }
