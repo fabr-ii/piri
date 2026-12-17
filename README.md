@@ -14,8 +14,11 @@ hin und her, sagt jede halbe Stunde die Uhrzeit an und soll bald den PC überwac
 ## Piri starten
 
 1. Auf GitHub oben auf **Actions** klicken und den neuesten grünen Lauf öffnen.
-2. Unten unter **Artifacts** `Piri-win-x64` herunterladen und entpacken.
-3. `Piri.exe` doppelklicken. Windows SmartScreen fragt evtl. nach: „Weitere Informationen“ → „Trotzdem ausführen“.
+2. Unten unter **Artifacts** `Piri-win-x64` herunterladen und den Ordner entpacken (z. B. nach `C:\Tools\Piri`).
+3. Im Ordner `Piri.exe` doppelklicken. Windows SmartScreen fragt evtl. nach: „Weitere Informationen“ → „Trotzdem ausführen“.
+
+Blockiert der Browser den Download („Gefährlicher Download blockiert“): Downloads öffnen (Strg+J) → beim Eintrag
+„Trotzdem herunterladen“ / „Beibehalten“. Piri ist nicht signiert, deshalb kennt der Browser die Datei nicht.
 
 Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unten rechts in der Taskleiste.
 
