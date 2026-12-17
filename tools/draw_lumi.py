@@ -12,12 +12,13 @@ PAL = {
     "K": "#1A1428",   # Kontur
     "F": "#F6DCCB",   # Haut
     "f": "#E2BBA6",   # Haut Schatten
-    "H": "#8FE3C8",   # Haare mint
-    "h": "#5DBFA3",   # Haare Schatten
-    "j": "#C6F5E6",   # Haare Glanz
-    "N": "#2E3A6E",   # Umhang
-    "n": "#1F2850",   # Umhang Schatten
-    "M": "#46579A",   # Umhang Licht
+    "H": "#F2F0F7",   # Haare weiß
+    "h": "#C9C4D9",   # Haare Schatten (leicht lila)
+    "j": "#FFFFFF",   # Haare Glanz
+    "N": "#2B3570",   # Umhang nachtblau
+    "n": "#1C2350",   # Umhang Schatten
+    "M": "#4859A8",   # Umhang Licht
+    "T": "#B9C6E8",   # Silbersaum
     "A": "#F2A541",   # Augen bernstein
     "a": "#8A4B12",   # Augen dunkel
     "E": "#FFFFFF",   # Glanzpunkt
@@ -29,8 +30,9 @@ PAL = {
     "y": "#D9A93A",   # Stern Schatten
     "L": "#8A5A35",   # Holz
     "l": "#5E3B22",   # Holz dunkel / Stiefel
-    "G": "#CFF6FF",   # Kristall
-    "g": "#55CFF6FF", # Kristall-Leuchten
+    "G": "#4FB4FF",   # Kristall blau
+    "c": "#B8E4FF",   # Kristall Glanz
+    "g": "#554FB4FF", # Kristall-Leuchten
     "D": "#8FD3FF",   # Wasser / Tropfen
     "O": "#E8F6FF",   # Glas
 }
@@ -85,7 +87,7 @@ def hair_and_head(cv, mood, look=(0, 0)):
     hair = {}
     for p in ellipse(20, 13.5, 10, 7.5):
         if p[1] <= 15:
-            hair[p] = "j" if (p[1] <= 9 and 15 <= p[0] <= 21) else ("h" if p[0] <= 13 else "H")
+            hair[p] = "j" if (p[1] <= 10 and 14 <= p[0] <= 22) else ("h" if p[0] <= 13 or p[1] >= 15 else "H")
     for x in range(12, 29):                      # Pony mit Zacken
         depth = 16 if x % 4 in (0, 1) else 15
         for y in range(14, depth + 1):
@@ -115,10 +117,11 @@ def staff(cv, x, top, bottom, glow=True):
             if cv.get(px, py) == ".":
                 cv.set(px, py, "g")
     cv.shape(colored(thick_line(x, top + 1, x, bottom, 0.6), "L"), None)
-    moon = {p: "G" for p in ellipse(x, top - 1, 2.2, 2.2)}
-    for p in ellipse(x + 1.2, top - 1.8, 1.3, 1.3):
-        moon.pop(p, None)
-    cv.shape(moon, None)
+    gem = {p: "G" for p in ellipse(x, top - 1, 2.0, 2.4)}
+    gem[(x - 1, top - 2)] = "c"
+    cv.shape(gem, None)
+    # kleine Holzgabel um den Stein
+    cv.shape({(x - 2, top + 1): "L", (x + 2, top + 1): "L"}, None)
 
 
 def draw_standing(mood="normal", legs=0, staff_dx=0, look=(0, 0), note=None):
@@ -138,6 +141,9 @@ def draw_standing(mood="normal", legs=0, staff_dx=0, look=(0, 0), note=None):
     body = {}
     for p in polygon([(15, 24), (25, 24), (29, 36), (11, 36)]):
         body[p] = "M" if p[0] >= 25 else ("n" if p[0] <= 14 or p[1] >= 35 else "N")
+    for x in range(11, 30):
+        if (x, 35) in body:
+            body[(x, 35)] = "T"
     cv.shape(body, None)
     cv.shape({(20, 25): "Y", (21, 25): "Y", (20, 26): "y"}, None, outline=False)
     # hinterer Arm
@@ -171,7 +177,7 @@ def draw_sleeping(breath=0):
     cv.shape(pillow, None)
     # Stab liegt hinter dem Kissen
     cv.shape(colored(thick_line(24, 31, 38, 31, 0.6), "L"), None)
-    cv.shape({p: "G" for p in ellipse(37, 29, 1.8, 1.8)}, None)
+    cv.shape({p: "G" for p in ellipse(37, 29, 1.8, 2.0)}, None)
     # Körper unter dem Umhang
     cv.shape(ellipse(25, 30 - breath, 8, 4.5 + breath, cloak), None)
     # Kopf auf dem Kissen
