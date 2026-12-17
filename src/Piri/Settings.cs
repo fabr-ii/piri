@@ -12,6 +12,10 @@ internal sealed class Settings
 {
     public string City { get; set; } = "Berlin";
     public int ThirstMinutes { get; set; } = 120;
+    /// <summary>Gaming-Modus automatisch einschalten, wenn etwas im Vollbild läuft.</summary>
+    public bool AutoGameMode { get; set; } = true;
+    /// <summary>Nachts (1–5 Uhr) ans Schlafengehen erinnern.</summary>
+    public bool NightReminder { get; set; } = true;
     /// <summary>Optional. Leer lassen, wenn ANTHROPIC_API_KEY gesetzt ist oder `ant auth login` benutzt wurde.</summary>
     public string? AnthropicApiKey { get; set; }
 

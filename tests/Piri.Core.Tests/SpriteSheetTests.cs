@@ -10,8 +10,10 @@ public class SpriteSheetTests
         var sheet = SpriteSheet.LoadPiri();
         Assert.Equal(40, sheet.Width);
         Assert.Equal(40, sheet.Height);
-        foreach (var name in new[] { "idle", "idle2", "walk1", "walk2", "blink", "sleep", "sleep2" })
-            Assert.Contains(name, sheet.FrameNames);
+        foreach (var outfit in Outfits.All)
+        foreach (var name in new[] { "idle", "idle2", "walk1", "walk2", "blink", "sleep", "sleep2", "thirsty", "thirsty2",
+                                     "drink", "vibe1", "vibe2", "held", "held2", "look_side", "look_up" })
+            Assert.Contains($"{outfit.Id}/{name}", sheet.FrameNames);
     }
 
     [Fact]

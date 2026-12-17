@@ -44,6 +44,11 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 - Ohne Musik macht Piri zwischendurch Nickerchen auf seinem Kissen und steht von selbst wieder auf (Klick weckt ihn)
 - **Anfassen:** Piri mit gedrückter linker Maustaste hochheben und woanders hinziehen. Loslassen: Er fällt runter und hüpft einmal
 - **Hinterherschauen:** Ist die Maus in der Nähe, dreht Piri sich zu ihr und schaut hoch. Ganz nah bleibt er stehen
+- **Outfits:** Jedes Glas Wasser gibt einen ⭐. Bei 3/6/10/15 Sternen schaltet Piri Weihnachtsmütze, Kopfhörer, Krone und Partyhut frei (Rechtsklick → Outfit)
+
+  ![Outfits](docs/piri-outfits.png)
+- **Nacht-Modus:** Zwischen 1 und 5 Uhr ist Piri müde, läuft langsamer, döst öfter und erinnert dich alle 30 Minuten ans Schlafengehen
+- **Gaming-Modus:** Läuft etwas im Vollbild, hält Piri still, zeigt nur noch eine Zeile (CPU, GPU, RAM, Temperaturen) und pausiert Animation, Prozess-Scans, Musik- und Wetterabfrage. Hitzewarnungen bleiben an
 - **Autostart:** Rechtsklick → „Mit Windows starten“
 - Stiehlt nie den Fokus
 
@@ -53,6 +58,8 @@ Rechtsklick auf Piri → „Einstellungen öffnen“ (`%LOCALAPPDATA%\Piri\setti
 
 - `City` – Stadt fürs Wetter (Standard: Berlin)
 - `ThirstMinutes` – wie oft Piri Durst bekommt (Standard: 120)
+- `AutoGameMode` – Gaming-Modus automatisch (Standard: an)
+- `NightReminder` – nachts ans Schlafen erinnern (Standard: an)
 - `AnthropicApiKey` – nur für die Claude-Hilfe. Alternativ `ant auth login` ausführen oder die Umgebungsvariable `ANTHROPIC_API_KEY` setzen; dann bleibt das Feld leer.
 
 Danach Piri neu starten.

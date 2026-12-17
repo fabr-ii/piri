@@ -23,6 +23,13 @@ public sealed class ThirstTracker
 
     private int Count { get; set; }
 
+    /// <summary>Stellt den Zähler nach einem Neustart wieder her.</summary>
+    public void Restore(DateTime day, int count)
+    {
+        if (day.Date != _countDay) return;
+        Count = Math.Max(0, count);
+    }
+
     public void Drink(DateTime now)
     {
         if (now.Date != _countDay)

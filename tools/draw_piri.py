@@ -31,7 +31,16 @@ PAL = {
     "T": "#F49AC1",   # Zunge
     "D": "#8FD3FF",   # Wasser / Schweißtropfen
     "O": "#E8F6FF",   # Glas
+    "R": "#D94A4A",   # Rot (Weihnachtsmütze)
+    "r": "#A83232",   # Rot Schatten
+    "S": "#F7F4EE",   # Weiß (Bommel, Fellrand)
+    "s": "#C9C3B8",   # Weiß Schatten
+    "Z": "#F2C14E",   # Gold (Krone)
+    "z": "#B8892A",   # Gold Schatten
+    "k": "#3A3A4C",   # Kopfhörer-Bügel
 }
+
+OUTFIT = "cap"   # wird unten für jedes Outfit gesetzt
 
 
 class Canvas:
@@ -183,23 +192,7 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal
         note = {(34, ny + y): "Y" for y in range(5)} | {(35, ny): "Y", (36, ny + 1): "Y"} | {(32, ny + 4): "Y", (33, ny + 4): "Y", (33, ny + 5): "Y", (32, ny + 5): "Y"}
         cv.shape(note, None)
 
-    # Mütze: Kegel, der nach hinten (links) umkippt
-    cap = {}
-    for p in polygon([(10, 12), (30, 12), (26, 6), (19, 3), (11, 3), (5, 5), (3, 8), (8, 7)]):
-        x, y = p
-        cap[p] = "h" if (y <= 5 and x >= 14) else ("c" if (x + y) % 7 == 0 or y >= 11 else "C")
-    cv.shape(cap, None)
-    rim = {}
-    for x in range(9, 32):
-        rim[(x, 11)] = "W"
-        rim[(x, 12)] = "w" if x < 13 else "W"
-        rim[(x, 13)] = "w"
-    cv.shape(rim, None)
-    # Mond-Bommel
-    moon = {p: ("y" if p[0] <= 2 else "Y") for p in ellipse(3, 8, 2.4, 2.4)}
-    for p in ellipse(4.3, 7, 1.6, 1.6):
-        moon.pop(p, None)
-    cv.shape(moon, None)
+    draw_hat_standing(cv, OUTFIT)
 
     # Vorderer Arm (rechts) hält die Laterne
     hx, hy = 31 + lantern_swing, 27
@@ -242,6 +235,84 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal
     return cv
 
 
+def draw_hat_standing(cv, outfit):
+    """Kopfbedeckung im Stehen. Kopf: Mitte x=20, Oberkante ca. y=11."""
+    if outfit in ("cap", "santa"):
+        main, shade, light, rim, rim_s = ("C", "c", "h", "W", "w") if outfit == "cap" else ("R", "r", "R", "S", "s")
+        cap = {}
+        for p in polygon([(10, 12), (30, 12), (26, 6), (19, 3), (11, 3), (5, 5), (3, 8), (8, 7)]):
+            x, y = p
+            cap[p] = light if (y <= 5 and x >= 14) else (shade if (x + y) % 7 == 0 or y >= 11 else main)
+        cv.shape(cap, None)
+        rim_px = {}
+        for x in range(9, 32):
+            rim_px[(x, 11)] = rim
+            rim_px[(x, 12)] = rim_s if x < 13 else rim
+            rim_px[(x, 13)] = rim_s
+        cv.shape(rim_px, None)
+        if outfit == "cap":
+            moon = {p: ("y" if p[0] <= 2 else "Y") for p in ellipse(3, 8, 2.4, 2.4)}
+            for p in ellipse(4.3, 7, 1.6, 1.6):
+                moon.pop(p, None)
+            cv.shape(moon, None)
+        else:
+            cv.shape({p: ("s" if p[1] >= 9 else "S") for p in ellipse(3, 8, 2.6, 2.6)}, None)
+    elif outfit == "headphones":
+        band = thick_line(9, 15, 12, 8, 1.0) | thick_line(12, 8, 20, 6, 1.0) | thick_line(20, 6, 28, 8, 1.0) | thick_line(28, 8, 31, 15, 1.0)
+        cv.shape(colored(band, "k"), None)
+        for cx in (8.5, 31.5):
+            cv.shape({p: ("c" if p[1] >= 18 else "C") for p in ellipse(cx, 16.5, 2.6, 3.6)}, None)
+            cv.set(int(cx), 15, "e")   # kleines Leuchten
+    elif outfit == "crown":
+        crown = {}
+        for x in range(13, 28):
+            for y in range(8, 12):
+                crown[(x, y)] = "z" if y == 11 else "Z"
+        for tx in (13, 20, 27):
+            for y in range(4, 8):
+                for x in range(tx - (7 - y) // 2, tx + (7 - y) // 2 + 1):
+                    crown[(x, y)] = "Z"
+        cv.shape(crown, None)
+        cv.set(20, 9, "e"); cv.set(16, 9, "T"); cv.set(24, 9, "T")   # Edelsteine
+    elif outfit == "party":
+        cone = {}
+        for p in polygon([(13, 13), (27, 13), (21, 1)]):
+            x, y = p
+            cone[p] = ("Y" if (y // 3) % 2 == 0 else "T")
+        cv.shape(cone, None)
+        cv.shape({p: "D" for p in ellipse(21, 1, 1.8, 1.8)}, None)
+        cv.shape({(x, 13): "W" for x in range(12, 29)}, None)
+
+
+def draw_hat_sleeping(cv, outfit):
+    """Kopfbedeckung im Liegen. Kopf: Mitte (13, 26)."""
+    if outfit in ("cap", "santa"):
+        main, shade, rim, rim_s = ("C", "c", "W", "w") if outfit == "cap" else ("R", "r", "S", "s")
+        cap = {p: (shade if (p[0] + p[1]) % 7 == 0 else main) for p in polygon([(5, 21), (20, 20), (16, 15), (9, 13), (3, 15), (1, 19)])}
+        cv.shape(cap, None)
+        cv.shape({(x, 20 + (1 if x < 8 else 0)): rim for x in range(4, 21)} | {(x, 21 + (1 if x < 8 else 0)): rim_s for x in range(4, 21)}, None)
+        if outfit == "cap":
+            moon = {p: "Y" for p in ellipse(2, 13, 2, 2)}
+            for p in ellipse(3, 12, 1.3, 1.3):
+                moon.pop(p, None)
+            cv.shape(moon, None)
+        else:
+            cv.shape({p: "S" for p in ellipse(2, 13, 2.2, 2.2)}, None)
+    elif outfit == "headphones":
+        cv.shape(colored(thick_line(5, 24, 8, 19, 1.0) | thick_line(8, 19, 18, 19, 1.0) | thick_line(18, 19, 21, 24, 1.0), "k"), None)
+        cv.shape({p: "C" for p in ellipse(5, 25, 2, 2.6)}, None)
+    elif outfit == "crown":
+        crown = {(x, y): ("z" if y == 20 else "Z") for x in range(8, 19) for y in range(18, 21)}
+        for tx in (8, 13, 18):
+            crown[(tx, 17)] = "Z"
+            crown[(tx, 16)] = "Z"
+        cv.shape(crown, None)
+        cv.set(13, 19, "e")
+    elif outfit == "party":
+        cv.shape({p: ("Y" if (p[0] // 3) % 2 == 0 else "T") for p in polygon([(8, 20), (17, 20), (3, 13)])}, None)
+        cv.shape({p: "D" for p in ellipse(3, 13, 1.5, 1.5)}, None)
+
+
 def draw_sleeping(breath=0):
     cv = Canvas()
     # Kissen
@@ -275,14 +346,7 @@ def draw_sleeping(breath=0):
         cv.set(ex - 2, 26, "e")
         cv.set(ex + 2, 26, "e")
 
-    # Mütze rutscht über das Kissen
-    cap = {p: ("c" if (p[0] + p[1]) % 7 == 0 else "C") for p in polygon([(5, 21), (20, 20), (16, 15), (9, 13), (3, 15), (1, 19)])}
-    cv.shape(cap, None)
-    cv.shape({(x, 20 + (1 if x < 8 else 0)): "W" for x in range(4, 21)} | {(x, 21 + (1 if x < 8 else 0)): "w" for x in range(4, 21)}, None)
-    moon = {p: "Y" for p in ellipse(2, 13, 2, 2)}
-    for p in ellipse(3, 12, 1.3, 1.3):
-        moon.pop(p, None)
-    cv.shape(moon, None)
+    draw_hat_sleeping(cv, OUTFIT)
 
     # Laterne abgestellt, schwach
     body = {}
@@ -300,29 +364,36 @@ def draw_sleeping(breath=0):
     return cv
 
 
-FRAMES = {
-    "idle": draw_standing(),
-    "idle2": draw_standing(bob_tail=1),
-    "walk1": draw_standing(legs=1, lantern_swing=1),
-    "walk2": draw_standing(legs=2, lantern_swing=0, bob_tail=1),
-    "blink": draw_standing(blink=True),
-    "thirsty": draw_standing(mood="thirsty"),
-    "thirsty2": draw_standing(mood="thirsty", bob_tail=1),
-    "drink": draw_standing(mood="drink"),
-    "vibe1": draw_standing(mood="vibe1", legs=1, bob_tail=1),
-    "vibe2": draw_standing(mood="vibe2", legs=2),
-    "held": draw_standing(mood="held", lantern_swing=1),
-    "held2": draw_standing(mood="held", lantern_swing=0, bob_tail=1),
-    "look_side": draw_standing(mood="look_side"),
-    "look_up": draw_standing(mood="look_up"),
-    "sleep": draw_sleeping(0),
-    "sleep2": draw_sleeping(1),
-}
+def build_frames():
+    return {
+        "idle": draw_standing(),
+        "idle2": draw_standing(bob_tail=1),
+        "walk1": draw_standing(legs=1, lantern_swing=1),
+        "walk2": draw_standing(legs=2, lantern_swing=0, bob_tail=1),
+        "blink": draw_standing(blink=True),
+        "thirsty": draw_standing(mood="thirsty"),
+        "thirsty2": draw_standing(mood="thirsty", bob_tail=1),
+        "drink": draw_standing(mood="drink"),
+        "vibe1": draw_standing(mood="vibe1", legs=1, bob_tail=1),
+        "vibe2": draw_standing(mood="vibe2", legs=2),
+        "held": draw_standing(mood="held", lantern_swing=1),
+        "held2": draw_standing(mood="held", lantern_swing=0, bob_tail=1),
+        "look_side": draw_standing(mood="look_side"),
+        "look_up": draw_standing(mood="look_up"),
+        "sleep": draw_sleeping(0),
+        "sleep2": draw_sleeping(1),
+    }
+
+
+
+OUTFITS = ["cap", "santa", "headphones", "crown", "party"]
 
 if __name__ == "__main__":
     out = [f"# Piri-Sprite {W}x{H}. Erzeugt von tools/draw_piri.py, nicht von Hand bearbeiten.", "[palette]"]
     out += [f"{k} {v}" for k, v in PAL.items()]
-    for name, cv in FRAMES.items():
-        out.append(f"[{name}]")
-        out += cv.rows()
+    for outfit in OUTFITS:
+        OUTFIT = outfit
+        for name, cv in build_frames().items():
+            out.append(f"[{outfit}/{name}]")
+            out += cv.rows()
     open(sys.argv[1], "w", newline="\n").write("\n".join(out) + "\n")

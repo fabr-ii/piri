@@ -30,6 +30,9 @@ public partial class MainWindow : Window
     private readonly TemperatureReader _temps = new();
     private readonly SuggestionEngine _suggestions = new();
     private readonly Settings _settings = Settings.Load();
+    private readonly PiriState _state = PiriState.Load();
+    private bool _gaming;
+    private DateTime? _lastNightNag;
     private readonly MediaWatcher _media = new();
     private readonly WeatherService _weather = new();
     private readonly ThirstTracker _thirst;
@@ -69,6 +72,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         LoadFrames();
         _thirst = new ThirstTracker(DateTime.Now, TimeSpan.FromMinutes(Math.Max(15, _settings.ThirstMinutes)));
+        _thirst.Restore(_state.DrinksDay, _state.DrinksToday);
         _walk = new WalkController(0, Width - PiriHost.Width);
 
         SourceInitialized += OnSourceInitialized;
@@ -115,6 +119,8 @@ public partial class MainWindow : Window
         UpdateWeatherLine();
         _ = RefreshWeatherAsync();
         AutostartItem.IsChecked = Autostart.IsEnabled;
+        GameModeItem.IsChecked = _settings.AutoGameMode;
+        BuildOutfitMenu();
 
         Say("Hallo! Ich bin Piri. Ich pass ab jetzt auf deinen PC auf.", 6);
     }
@@ -162,6 +168,9 @@ public partial class MainWindow : Window
         _walk.Paused = _sleeping || _thirsty || _drinkTimeLeft > 0 || _dragging || _falling || _mouseClose
                        || Bubble.Visibility == Visibility.Visible;
         _walk.CanNap = _nowPlaying == null && _openQuestion == null && !_thirsty;   // ohne Musik darf er dösen
+        var night = NightMode.IsNight(DateTime.Now);
+        _walk.NapChance = night ? 0.6 : 0.2;   // nachts ist Piri müde
+        _walk.Speed = night ? 35 : 60;
         _walk.Update(dt);
         if (_walk.ConsumeWokeUp() && Bubble.Visibility != Visibility.Visible)
             Say(Phrases.Random(Phrases.WakeUp, _random), 3);
@@ -182,21 +191,30 @@ public partial class MainWindow : Window
         Canvas.SetTop(PiriHost, spriteTop);
 
         UpdateBlink(dt);
-        PiriSprite.Source = _frames[PickFrame(walking, dt)];
+        PiriSprite.Source = Frame(PickFrame(walking, dt));
 
-        // Anzeige schwebt immer über Piri.
-        StatsPanel.UpdateLayout();
-        var panelLeft = Math.Clamp(_walk.X + PiriHost.Width / 2 - StatsPanel.ActualWidth / 2,
-                                   0, Math.Max(0, ActualWidth - StatsPanel.ActualWidth));
-        var panelTop = spriteTop - StatsPanel.ActualHeight - 4;
-        Canvas.SetLeft(StatsPanel, panelLeft);
-        Canvas.SetTop(StatsPanel, panelTop);
+        var panelTop = PlacePanel(spriteTop);
 
         Canvas.SetLeft(Zzz, _walk.X + (_walk.Direction > 0 ? 6 : PiriHost.Width - 30));
         Canvas.SetTop(Zzz, spriteTop + 30 - (_time * 6 % 12));
 
         UpdateBubble(dt, panelTop);
     }
+
+    /// <summary>Anzeige schwebt immer über Piri. Gibt die Oberkante der Anzeige zurück.</summary>
+    private double PlacePanel(double spriteTop)
+    {
+        StatsPanel.UpdateLayout();
+        var panelLeft = Math.Clamp(_walk.X + PiriHost.Width / 2 - StatsPanel.ActualWidth / 2,
+                                   0, Math.Max(0, ActualWidth - StatsPanel.ActualWidth));
+        var panelTop = spriteTop - StatsPanel.ActualHeight - 4;
+        Canvas.SetLeft(StatsPanel, panelLeft);
+        Canvas.SetTop(StatsPanel, panelTop);
+        return panelTop;
+    }
+
+    private BitmapSource Frame(string name) =>
+        _frames.TryGetValue($"{_state.Outfit}/{name}", out var f) ? f : _frames[$"cap/{name}"];
 
     private string PickFrame(bool walking, double dt)
     {
@@ -263,10 +281,21 @@ public partial class MainWindow : Window
 
         await RefreshStatsAsync();
         _tick++;
+
+        if (_tick % 2 == 0) SetGaming(_settings.AutoGameMode && GameWatcher.IsGameRunning());
+        if (_gaming)
+        {
+            // Im Spiel nur das Nötigste: Werte + Temperaturen, keine Animation, keine Prozess-Scans.
+            if (_tick % 5 == 0) await RefreshTempsOnlyAsync();
+            UpdateGameLine();
+            return;
+        }
+
         if (_tick % 5 == 0) await CheckForSuggestionsAsync();
         if (_tick % 3 == 0) await RefreshMusicAsync();
         if (_tick % 1800 == 2) await RefreshWeatherAsync();   // alle 30 Minuten
         CheckThirst();
+        CheckNight();
 
         var announcement = _clock.Check(DateTime.Now);
         if (announcement != null)
@@ -335,7 +364,7 @@ public partial class MainWindow : Window
     {
         var drinks = _thirst.DrinksToday(DateTime.Now);
         var weather = _weatherNow is { } w ? $"{w.Icon} {w.Short}" : "· kein Wetter";
-        WeatherLine.Text = $"{weather}   💧 {drinks}";
+        WeatherLine.Text = $"{weather}   💧 {drinks}  ⭐ {_state.Stars}";
     }
 
     private void CheckThirst()
@@ -348,11 +377,141 @@ public partial class MainWindow : Window
 
     private void GiveDrink()
     {
+        var now = DateTime.Now;
         _thirsty = false;
-        _thirst.Drink(DateTime.Now);
+        _thirst.Drink(now);
         _drinkTimeLeft = 3;
+
+        var before = _state.Stars;
+        _state.Stars++;
+        _state.DrinksDay = now.Date;
+        _state.DrinksToday = _thirst.DrinksToday(now);
+        _state.Save();
         UpdateWeatherLine();
-        Say("*schlürf* Ahh, danke! Hast du auch was getrunken? 💧", 5);
+        BuildOutfitMenu();
+
+        if (Outfits.NewlyUnlocked(before, _state.Stars) is { } unlocked)
+        {
+            Ask(new Suggestion($"outfit:{unlocked.Id}",
+                $"*schlürf* Danke! ⭐ {_state.Stars} Sterne! Ich hab was Neues freigeschaltet: {unlocked.Name}! Soll ich sie anziehen?",
+                SuggestionAction.InfoOnly, unlocked.Id), yesLabel: "Anziehen!", allowNo: true);
+            return;
+        }
+        Say($"*schlürf* Ahh, danke! ⭐ {_state.Stars}. Hast du auch was getrunken? 💧", 5);
+    }
+
+    // ---------- Outfits ----------
+
+    private void BuildOutfitMenu()
+    {
+        OutfitMenu.Items.Clear();
+        foreach (var o in Outfits.All)
+        {
+            var unlocked = _state.Stars >= o.StarsNeeded;
+            var item = new MenuItem
+            {
+                Header = unlocked ? o.Name : $"{o.Name} (🔒 {o.StarsNeeded} ⭐)",
+                IsCheckable = unlocked,
+                IsChecked = o.Id == _state.Outfit,
+                IsEnabled = unlocked,
+            };
+            item.Click += (_, _) => WearOutfit(o.Id);
+            OutfitMenu.Items.Add(item);
+        }
+        OutfitMenu.Header = $"Outfit (⭐ {_state.Stars})";
+    }
+
+    private void WearOutfit(string id)
+    {
+        _state.Outfit = Outfits.ById(id).Id;
+        _state.Save();
+        BuildOutfitMenu();
+        Say($"Wie seh ich aus? ✨", 3);
+    }
+
+    // ---------- Nacht ----------
+
+    private void CheckNight()
+    {
+        var now = DateTime.Now;
+        if (!_settings.NightReminder || _openQuestion != null || _sleeping || !NightMode.ShouldNag(now, _lastNightNag)) return;
+        _lastNightNag = now;
+        WakeUp();
+        Say(NightMode.BedtimeText(now), 8);
+    }
+
+    // ---------- Gaming-Modus ----------
+
+    private void SetGaming(bool on)
+    {
+        if (on == _gaming) return;
+        _gaming = on;
+
+        if (on)
+        {
+            // Animation komplett anhalten: kein Neuzeichnen mehr in jedem Bild.
+            CompositionTarget.Rendering -= OnFrame;
+            if (_openQuestion != null) AnswerQuestion(false, timedOut: true);
+            Bubble.Visibility = Visibility.Collapsed;
+            _lift = 0; _falling = false; _dragging = false;
+            BobTransform.Y = 0;
+            PiriSprite.Source = Frame("idle");
+            Zzz.Visibility = Visibility.Collapsed;
+            StatsGrid.Visibility = Visibility.Collapsed;
+            WeatherLine.Visibility = Visibility.Collapsed;
+            MusicLine.Visibility = Visibility.Collapsed;
+            GameLine.Visibility = Visibility.Visible;
+            UpdateGameLine();
+            Canvas.SetTop(PiriHost, ActualHeight - PiriHost.Height - GroundMargin);
+            PlacePanel(ActualHeight - PiriHost.Height - GroundMargin);
+        }
+        else
+        {
+            GameLine.Visibility = Visibility.Collapsed;
+            StatsGrid.Visibility = Visibility.Visible;
+            WeatherLine.Visibility = Visibility.Visible;
+            _lastFrame = _frameClock.Elapsed.TotalSeconds;
+            CompositionTarget.Rendering += OnFrame;
+            Say("GG! Pause vom Zocken? Trink was! 💧", 5);
+        }
+    }
+
+    private void UpdateGameLine()
+    {
+        if (!_gaming || _lastStats is not { } s) return;
+        string T(double? t) => t is { } v ? $" {v:0}°" : "";
+        GameLine.Text = $"🎮 CPU {s.CpuText}{T(_cpuTemp)} · GPU {s.GpuText}{T(_gpuTemp)} · RAM {s.RamPercent:0}%";
+        PlacePanel(ActualHeight - PiriHost.Height - GroundMargin);
+
+        // Hitzewarnung bleibt auch im Spiel an.
+        if (_lastStats is { } st && _openQuestion == null)
+        {
+            var hot = _suggestions.Evaluate(new MonitorSnapshot(DateTime.Now, st, Array.Empty<ProgramUsage>(), _cpuTemp, _gpuTemp));
+            if (hot is { Action: SuggestionAction.InfoOnly })
+            {
+                _suggestions.MarkShown(hot, DateTime.Now);
+                GameLine.Text = "🔥 " + GameLine.Text;
+            }
+        }
+    }
+
+    private async Task RefreshTempsOnlyAsync()
+    {
+        try
+        {
+            (_cpuTemp, _gpuTemp) = await Task.Run(_temps.Read);
+        }
+        catch
+        {
+            // egal
+        }
+    }
+
+    private void Menu_GameMode(object sender, RoutedEventArgs e)
+    {
+        _settings.AutoGameMode = GameModeItem.IsChecked;
+        _settings.Save();
+        Say(_settings.AutoGameMode ? "Okay, beim Zocken halte ich mich zurück." : "Okay, ich bleibe immer wach.", 4);
     }
 
     /// <summary>Alle 5 Sekunden: Programme messen, Temperaturen lesen und ggf. etwas vorschlagen.</summary>
@@ -420,6 +579,13 @@ public partial class MainWindow : Window
         if (q.Key == "thirst")
         {
             GiveDrink();
+            return;
+        }
+
+        if (q.Key.StartsWith("outfit:", StringComparison.Ordinal))
+        {
+            if (yes) WearOutfit(q.Target!);
+            else Say("Okay! Du findest es unter Rechtsklick → Outfit.", 4);
             return;
         }
 
@@ -622,6 +788,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AutostartItem.IsChecked = Autostart.IsEnabled;
+        GameModeItem.IsChecked = _settings.AutoGameMode;
+        BuildOutfitMenu();
             Say("Das hat nicht geklappt: " + ex.Message, 5);
         }
     }

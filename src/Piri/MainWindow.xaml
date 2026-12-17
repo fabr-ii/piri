@@ -79,7 +79,10 @@
         <!-- Dauerhafte PC-Anzeige über Piri -->
         <Border x:Name="StatsPanel" Background="#E61B1430" BorderBrush="#8E7CC3" BorderThickness="2" Padding="6,4">
           <StackPanel>
-            <Grid>
+            <!-- Gaming-Modus: nur eine Zeile -->
+            <TextBlock x:Name="GameLine" Style="{StaticResource StatLabel}" FontFamily="Segoe UI Emoji, Consolas"
+                       Visibility="Collapsed"/>
+            <Grid x:Name="StatsGrid">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
@@ -142,6 +145,8 @@
                     <MenuItem Header="Frag Piri…" Click="Menu_Ask"/>
                     <MenuItem Header="Wie spät ist es?" Click="Menu_Time"/>
                     <MenuItem Header="Piri was zu trinken geben" Click="Menu_Drink"/>
+                    <MenuItem x:Name="OutfitMenu" Header="Outfit"/>
+                    <MenuItem x:Name="GameModeItem" Header="Gaming-Modus automatisch" IsCheckable="True" Click="Menu_GameMode"/>
                     <MenuItem Header="Schlaf jetzt" Click="Menu_Sleep"/>
                     <Separator/>
                     <MenuItem x:Name="AutostartItem" Header="Mit Windows starten" IsCheckable="True" Click="Menu_Autostart"/>
