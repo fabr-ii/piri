@@ -12,6 +12,8 @@ internal sealed class Settings
 {
     public string City { get; set; } = "Berlin";
     public int ThirstMinutes { get; set; } = 120;
+    /// <summary>Mindestabstand zwischen zwei Gläsern (sonst gibt's keinen Stern).</summary>
+    public int DrinkCooldownMinutes { get; set; } = 30;
     /// <summary>Gaming-Modus automatisch einschalten, wenn etwas im Vollbild läuft.</summary>
     public bool AutoGameMode { get; set; } = true;
     /// <summary>Programme, die im Vollbild NICHT den Gaming-Modus auslösen (Browser, Videoplayer …).</summary>

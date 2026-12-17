@@ -47,7 +47,7 @@ Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unte
 - Ohne Musik macht Piri zwischendurch Nickerchen auf seinem Kissen und steht von selbst wieder auf (Klick weckt ihn)
 - **Anfassen:** Piri mit gedrückter linker Maustaste hochheben und woanders hinziehen. Loslassen: Er fällt runter und hüpft einmal
 - **Hinterherschauen:** Ist die Maus in der Nähe, dreht Piri sich zu ihr und schaut hoch. Ganz nah bleibt er stehen
-- **Outfits:** Jedes Glas Wasser gibt einen ⭐. Bei 3/6/10/15 Sternen schaltet Piri Weihnachtsmütze, Kopfhörer, Krone und Partyhut frei (Rechtsklick → Outfit)
+- **Outfits:** Jedes Glas Wasser gibt einen ⭐ (höchstens eins alle 30 Minuten). Bei 3/6/10/15 Sternen schaltet Piri Weihnachtsmütze, Kopfhörer, Krone und Partyhut frei (Rechtsklick → Outfit)
 
   ![Outfits](docs/piri-outfits.png)
 - **Nacht-Modus:** Zwischen 1 und 5 Uhr ist Piri müde, läuft langsamer, döst öfter und erinnert dich alle 30 Minuten ans Schlafengehen
@@ -64,6 +64,7 @@ Rechtsklick auf Piri → „Einstellungen öffnen“ (`%LOCALAPPDATA%\Piri\setti
 
 - `City` – Stadt fürs Wetter (Standard: Berlin)
 - `ThirstMinutes` – wie oft Piri Durst bekommt (Standard: 120)
+- `DrinkCooldownMinutes` – Mindestabstand zwischen zwei Gläsern bzw. Sternen (Standard: 30)
 - `AutoGameMode` – Gaming-Modus automatisch (Standard: an)
 - `NoGameModePrograms` – Programme, die im Vollbild keinen Gaming-Modus auslösen (Browser, Videoplayer …). Eigene einfach dazuschreiben
 - `NightReminder` – nachts ans Schlafen erinnern (Standard: an)

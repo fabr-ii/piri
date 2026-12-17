@@ -14,6 +14,7 @@ internal sealed class PiriState
     public string? Skin { get; set; }
     public DateTime DrinksDay { get; set; } = DateTime.Today;
     public int DrinksToday { get; set; }
+    public DateTime? LastDrink { get; set; }
 
     private static string FilePath => Path.Combine(Settings.Folder, "state.json");
 

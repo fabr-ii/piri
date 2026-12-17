@@ -74,7 +74,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         LoadFrames();
         _thirst = new ThirstTracker(DateTime.Now, TimeSpan.FromMinutes(Math.Max(15, _settings.ThirstMinutes)));
-        _thirst.Restore(_state.DrinksDay, _state.DrinksToday);
+        _thirst.Restore(_state.DrinksDay, _state.DrinksToday, _state.LastDrink);
         _walk = new WalkController(0, Width - PiriHost.Width);
 
         SourceInitialized += OnSourceInitialized;
@@ -382,9 +382,17 @@ public partial class MainWindow : Window
             SuggestionAction.InfoOnly), yesLabel: "Glas geben", allowNo: false, seconds: 600);
     }
 
+    private TimeSpan DrinkCooldown => TimeSpan.FromMinutes(Math.Max(1, _settings.DrinkCooldownMinutes));
+
     private void GiveDrink()
     {
         var now = DateTime.Now;
+        if (!_thirst.CanDrink(now, DrinkCooldown))
+        {
+            var wait = _thirst.WaitUntilCanDrink(now, DrinkCooldown);
+            Say($"Ich hab grad erst was getrunken! In {Math.Ceiling(wait.TotalMinutes):0} Min. wieder. 💧", 4);
+            return;
+        }
         _thirsty = false;
         _thirst.Drink(now);
         _drinkTimeLeft = 3;
@@ -393,6 +401,7 @@ public partial class MainWindow : Window
         _state.Stars++;
         _state.DrinksDay = now.Date;
         _state.DrinksToday = _thirst.DrinksToday(now);
+        _state.LastDrink = now;
         _state.Save();
         UpdateWeatherLine();
         BuildOutfitMenu();

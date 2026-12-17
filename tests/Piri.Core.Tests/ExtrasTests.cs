@@ -66,3 +66,35 @@ public class AskRouterTests
     [InlineData("Schreib mir ein Gedicht über Katzen", AskTopic.Hard)]
     public void Classifies(string q, AskTopic expected) => Assert.Equal(expected, AskRouter.Classify(q));
 }
+
+public class DrinkCooldownTests
+{
+    private static readonly DateTime T0 = new(2026, 12, 17, 18, 0, 0);
+
+    [Fact]
+    public void Cannot_drink_again_before_cooldown()
+    {
+        var t = new ThirstTracker(T0, TimeSpan.FromHours(2));
+        var cd = TimeSpan.FromMinutes(30);
+        t.Drink(T0);
+        Assert.False(t.CanDrink(T0.AddMinutes(10), cd));
+        Assert.Equal(TimeSpan.FromMinutes(20), t.WaitUntilCanDrink(T0.AddMinutes(10), cd));
+        Assert.True(t.CanDrink(T0.AddMinutes(30), cd));
+    }
+
+    [Fact]
+    public void Restart_keeps_last_drink()
+    {
+        var t = new ThirstTracker(T0.AddMinutes(5), TimeSpan.FromHours(2));
+        t.Restore(T0, 3, lastDrink: T0);
+        Assert.False(t.CanDrink(T0.AddMinutes(20), TimeSpan.FromMinutes(30)));
+        Assert.Equal(3, t.DrinksToday(T0.AddMinutes(20)));
+    }
+
+    [Fact]
+    public void Thirsty_always_allowed()
+    {
+        var t = new ThirstTracker(T0, TimeSpan.FromMinutes(20));
+        Assert.True(t.CanDrink(T0.AddMinutes(21), TimeSpan.FromMinutes(30)));
+    }
+}
