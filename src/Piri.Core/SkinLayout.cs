@@ -86,6 +86,9 @@ public static class SkinLayout
            Wetter (optional):
            "eyes": ["#E8434F"]           = Augenfarben, dort setzt Piri bei Sonne die Sonnenbrille auf
            "umbrellaX": 8, "umbrellaY": 25 = wo der Regenschirm gehalten wird (Skin-Pixel)
+           Fliegen (optional):
+           "flying": true                = fliegt statt zu laufen und landet, wenn er stehen bleibt
+                                           (Laufen-Felder = Flügelschlag, siehe Skin "Funke")
         5. Rechtsklick auf Piri -> Skin -> deinen Ordner wählen. Nach Änderungen am Bild
            einfach den Skin nochmal auswählen, dann lädt Piri ihn neu.
 
@@ -139,6 +142,8 @@ public sealed record SkinConfig
     /// <summary>Wo der Regenschirm gehalten wird (Skin-Pixel). -1 = automatisch.</summary>
     public double UmbrellaX { get; init; } = -1;
     public double UmbrellaY { get; init; } = -1;
+    /// <summary>Fliegt die Figur, statt zu laufen (z. B. ein Drache)? Dann sind die Laufen-Felder der Flügelschlag.</summary>
+    public bool Flying { get; init; }
 
     public (double x, double y) EffectiveUmbrella(int cellSize) =>
         (UmbrellaX >= 0 ? UmbrellaX : cellSize * 0.2, UmbrellaY >= 0 ? UmbrellaY : cellSize * 0.62);

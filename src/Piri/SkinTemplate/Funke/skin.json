@@ -1,0 +1,13 @@
+{
+  "scale": 3,
+  "showClock": true,
+  "clockX": 20.5,
+  "clockY": 31.5,
+  "eyes": [
+    "#FFF8EC",
+    "#7B4DB8"
+  ],
+  "umbrellaX": 5,
+  "umbrellaY": 30,
+  "flying": true
+}

@@ -94,6 +94,7 @@ public partial class MainWindow : Window
     private double _nextBlink = 3;
     private bool _blinking;
     private readonly Animator _anim = new();
+    private readonly Flight _flight = new();
     private readonly Dictionary<string, BitmapSource> _fxCache = new();
     private double _firstImpact;
     private bool _sleeping;
@@ -257,10 +258,15 @@ public partial class MainWindow : Window
         var walking = _walk.State == WalkState.Walking && !_walk.Paused;
         FlipTransform.ScaleX = _lookDir != 0 && !_dragging ? _lookDir : _walk.Direction;
         UpdateBlink(dt);
+        // Fliegende Skins (z. B. Drache Funke): beim Laufen abheben, beim Stehenbleiben landen
+        var canFly = _skin?.Config.Flying == true && !_dragging && !_falling && !airborne;
+        if (!canFly) _flight.Reset();
+        else if (_flight.Update(dt, walking)) _anim.Land(0.5);
+        var inAir = _flight.Airborne;
         var anim = _anim.Update(dt, new AnimInput(
-            Sleeping: _sleeping || napping, Held: _dragging || _falling || airborne, Drinking: _drinkTimeLeft > 0,
-            Thirsty: _thirsty, Vibing: _nowPlaying != null, Walking: walking, Blinking: _blinking,
-            Look: _lookDir != 0 && !walking ? (_lookUp ? 2 : 1) : 0));
+            Sleeping: (_sleeping || napping) && !inAir, Held: _dragging || _falling || airborne, Drinking: _drinkTimeLeft > 0,
+            Thirsty: _thirsty, Vibing: _nowPlaying != null && !inAir, Walking: walking || inAir, Blinking: _blinking,
+            Look: _lookDir != 0 && !walking && !inAir ? (_lookUp ? 2 : 1) : 0));
         // Hüpfen in ganzen Sprite-Pixeln (3 px), damit die Pixelart scharf bleibt.
         var vibing = _nowPlaying != null && !walking && !_sleeping && !_anim.Busy;
         BobTransform.Y = vibing ? -3 * Math.Round(Math.Abs(Math.Sin(_time * Math.PI))) : -3 * anim.Bob;
@@ -268,13 +274,13 @@ public partial class MainWindow : Window
         BellyClock.Visibility = _sleeping || napping || !_clockAllowed ? Visibility.Collapsed : Visibility.Visible;
         Zzz.Visibility = (_sleeping || napping) && !_anim.FallingAsleep ? Visibility.Visible : Visibility.Collapsed;
 
-        var spriteTop = ActualHeight - PiriHost.Height - GroundMargin - _lift;
+        var spriteTop = ActualHeight - PiriHost.Height - GroundMargin - _lift - Math.Round(_flight.Height);
         Canvas.SetLeft(PiriHost, _walk.X);
         Canvas.SetTop(PiriHost, spriteTop);
 
         PiriSprite.Source = Compose(anim);
         AccessoryFlip.ScaleX = FlipTransform.ScaleX;
-        UmbrellaImage.Visibility = _look == WeatherLook.Rain && !_sleeping && !napping && !_dragging && !_falling && !airborne
+        UmbrellaImage.Visibility = _look == WeatherLook.Rain && !_sleeping && !napping && !_dragging && !_falling && !airborne && !inAir
             ? Visibility.Visible : Visibility.Collapsed;
         UpdateWeatherLayer(dt);
 

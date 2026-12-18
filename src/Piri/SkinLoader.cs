@@ -107,6 +107,12 @@ internal static class SkinLoader
         CopyResource("Lumi/skin.png", Path.Combine(lumi, "skin.png"), overwrite: true);
         CopyResource("Lumi/skin.json", Path.Combine(lumi, "skin.json"), overwrite: true);
 
+        // Mitgelieferter Drache "Funke" (fliegt statt zu laufen)
+        var funke = Path.Combine(Folder, "Funke");
+        Directory.CreateDirectory(funke);
+        CopyResource("Funke/skin.png", Path.Combine(funke, "skin.png"), overwrite: true);
+        CopyResource("Funke/skin.json", Path.Combine(funke, "skin.json"), overwrite: true);
+
         // Vorlagen und Anleitung gehören zu Piri: immer aktuell halten
         File.WriteAllText(Path.Combine(Folder, "LIESMICH.txt"), SkinLayout.Guide);
     }

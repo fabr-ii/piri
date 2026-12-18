@@ -27,6 +27,7 @@
     <AvaloniaResource Include="..\Piri\Accessories\umbrella.png" Link="Assets\umbrella.png" />
     <AvaloniaResource Include="..\Piri\SkinTemplate\*.png" Link="Assets\SkinTemplate\%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\Piri\SkinTemplate\Lumi\*" Link="Assets\SkinTemplate\Lumi\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\Piri\SkinTemplate\Funke\*" Link="Assets\SkinTemplate\Funke\%(Filename)%(Extension)" />
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 

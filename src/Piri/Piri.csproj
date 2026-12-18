@@ -28,6 +28,7 @@
     <Resource Include="Accessories\*.png" />
     <Resource Include="SkinTemplate\*.png" />
     <Resource Include="SkinTemplate\Lumi\*" />
+    <Resource Include="SkinTemplate\Funke\*" />
   </ItemGroup>
 
   <ItemGroup>

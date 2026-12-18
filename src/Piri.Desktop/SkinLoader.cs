@@ -76,6 +76,11 @@ internal static class SkinLoader
         Directory.CreateDirectory(lumi);
         CopyAsset("Lumi/skin.png", Path.Combine(lumi, "skin.png"), overwrite: true);
         CopyAsset("Lumi/skin.json", Path.Combine(lumi, "skin.json"), overwrite: true);
+
+        var funke = Path.Combine(Folder, "Funke");
+        Directory.CreateDirectory(funke);
+        CopyAsset("Funke/skin.png", Path.Combine(funke, "skin.png"), overwrite: true);
+        CopyAsset("Funke/skin.json", Path.Combine(funke, "skin.json"), overwrite: true);
         File.WriteAllText(Path.Combine(Folder, "LIESMICH.txt"), SkinLayout.Guide);
     }
 

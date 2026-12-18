@@ -37,6 +37,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, Frame?> _shadeCache = new();
     private readonly Dictionary<string, Frame> _fxCache = new();
     private readonly Animator _anim = new();
+    private readonly Flight _flight = new();
     private double _firstImpact;
     private static readonly uint[] PiriEyes = { 0xD8FFF5, 0x7FFFE0 };
     private const double UmbrellaW = 52, UmbrellaH = 40, UmbrellaAnchorX = 12, UmbrellaAnchorY = 38;   // tools/draw_umbrella.py
@@ -171,10 +172,15 @@ public partial class MainWindow : Window
         FlipTransform.ScaleX = _lookDir != 0 && !_dragging ? _lookDir : _walk.Direction;
         AccessoryFlip.ScaleX = FlipTransform.ScaleX;
         UpdateBlink(dt);
+        // Fliegende Skins (z. B. Drache Funke): beim Laufen abheben, beim Stehenbleiben landen
+        var canFly = _skin?.Config.Flying == true && !_dragging && !_falling;
+        if (!canFly) _flight.Reset();
+        else if (_flight.Update(dt, walking)) _anim.Land(0.5);
+        var inAir = _flight.Airborne;
         var anim = _anim.Update(dt, new AnimInput(
-            Sleeping: _sleeping || napping, Held: _dragging || _falling, Drinking: _drinkTimeLeft > 0,
-            Thirsty: _thirsty, Vibing: _nowPlaying != null, Walking: walking, Blinking: _blinking,
-            Look: _lookDir != 0 && !walking ? (_lookUp ? 2 : 1) : 0));
+            Sleeping: (_sleeping || napping) && !inAir, Held: _dragging || _falling, Drinking: _drinkTimeLeft > 0,
+            Thirsty: _thirsty, Vibing: _nowPlaying != null && !inAir, Walking: walking || inAir, Blinking: _blinking,
+            Look: _lookDir != 0 && !walking && !inAir ? (_lookUp ? 2 : 1) : 0));
         var vibing = _nowPlaying != null && !walking && !_sleeping && !_anim.Busy;
         BobTransform.Y = vibing ? -3 * Math.Round(Math.Abs(Math.Sin(_time * Math.PI))) : -3 * anim.Bob;
         if (_drinkTimeLeft > 0) _drinkTimeLeft -= dt;
@@ -189,7 +195,7 @@ public partial class MainWindow : Window
         MoveWindow();
 
         PiriSprite.Source = Compose(anim).Bitmap;
-        UmbrellaImage.IsVisible = _look == WeatherLook.Rain && !_sleeping && !napping && !_dragging && !_falling;
+        UmbrellaImage.IsVisible = _look == WeatherLook.Rain && !_sleeping && !napping && !_dragging && !_falling && !inAir;
 
         // Schirm ragt über Piri hinaus: Anzeige entsprechend höher, damit sie nie verdeckt wird
         var overhang = UmbrellaImage.IsVisible ? Math.Max(0, -Canvas.GetTop(UmbrellaImage)) : 0;
@@ -203,7 +209,7 @@ public partial class MainWindow : Window
     private void MoveWindow()
     {
         var x = _area.X + (int)Math.Round((_walk.X + PiriHost.Width / 2 - Width / 2) * _scaling);
-        var bottom = _area.Bottom - (int)Math.Round(_lift * _scaling);
+        var bottom = _area.Bottom - (int)Math.Round((_lift + Math.Round(_flight.Height)) * _scaling);
         var pos = new PixelPoint(x, bottom - (int)Math.Round(Height * _scaling));
         if (pos == _lastPosition) return;
         _lastPosition = pos;
