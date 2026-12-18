@@ -80,8 +80,9 @@ internal sealed class LinuxPlatform : IPlatform
         // AMD (und manche Intel-Karten) melden die Auslastung direkt in sysfs
         try
         {
-            foreach (var f in Directory.GetFiles("/sys/class/drm", "gpu_busy_percent", SearchOption.AllDirectories).Take(4))
-                if (double.TryParse(File.ReadAllText(f).Trim(), CultureInfo.InvariantCulture, out var v)) return v;
+            // Nur card*/device/gpu_busy_percent lesen: sysfs hat Symlink-Schleifen, rekursiv suchen hängt sich auf
+            foreach (var card in Directory.GetDirectories("/sys/class/drm", "card*"))
+                if (double.TryParse(ReadText(Path.Combine(card, "device", "gpu_busy_percent")), CultureInfo.InvariantCulture, out var v)) return v;
         }
         catch { /* kein sysfs-Wert */ }
         return Nvidia().util;
