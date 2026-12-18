@@ -87,13 +87,15 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, BitmapSource> _frames = new();
     private Forms.NotifyIcon? _tray;
     private bool _readingStats;
-    private double _walkAnim;
 
     private double _lastFrame;
     private double _time;
     private double _bubbleTimeLeft;
     private double _nextBlink = 3;
     private bool _blinking;
+    private readonly Animator _anim = new();
+    private readonly Dictionary<string, BitmapSource> _fxCache = new();
+    private double _firstImpact;
     private bool _sleeping;
 
     public MainWindow()
@@ -242,7 +244,7 @@ public partial class MainWindow : Window
         UpdatePerch(dt);
         var airborne = _perch is PerchState.Jumping or PerchState.Dropping;
         _walk.Paused = _sleeping || _thirsty || _drinkTimeLeft > 0 || _dragging || _falling || _mouseClose || airborne
-                       || Bubble.Visibility == Visibility.Visible;
+                       || Bubble.Visibility == Visibility.Visible || _anim.Busy;
         _walk.CanNap = _nowPlaying == null && _openQuestion == null && !_thirsty;   // ohne Musik darf er dösen
         var night = NightMode.IsNight(DateTime.Now);
         _walk.NapChance = night ? 0.6 : 0.2;   // nachts ist Piri müde
@@ -254,21 +256,23 @@ public partial class MainWindow : Window
 
         var walking = _walk.State == WalkState.Walking && !_walk.Paused;
         FlipTransform.ScaleX = _lookDir != 0 && !_dragging ? _lookDir : _walk.Direction;
+        UpdateBlink(dt);
+        var anim = _anim.Update(dt, new AnimInput(
+            Sleeping: _sleeping || napping, Held: _dragging || _falling || airborne, Drinking: _drinkTimeLeft > 0,
+            Thirsty: _thirsty, Vibing: _nowPlaying != null, Walking: walking, Blinking: _blinking,
+            Look: _lookDir != 0 && !walking ? (_lookUp ? 2 : 1) : 0));
         // Hüpfen in ganzen Sprite-Pixeln (3 px), damit die Pixelart scharf bleibt.
-        var vibing = _nowPlaying != null && !walking && !_sleeping;
-        BobTransform.Y = walking ? -3 * Math.Round(Math.Abs(Math.Sin(_time * 8)))
-                       : vibing ? -3 * Math.Round(Math.Abs(Math.Sin(_time * Math.PI))) : 0;
+        var vibing = _nowPlaying != null && !walking && !_sleeping && !_anim.Busy;
+        BobTransform.Y = vibing ? -3 * Math.Round(Math.Abs(Math.Sin(_time * Math.PI))) : -3 * anim.Bob;
         if (_drinkTimeLeft > 0) _drinkTimeLeft -= dt;
         BellyClock.Visibility = _sleeping || napping || !_clockAllowed ? Visibility.Collapsed : Visibility.Visible;
-        Zzz.Visibility = _sleeping || napping ? Visibility.Visible : Visibility.Collapsed;
+        Zzz.Visibility = (_sleeping || napping) && !_anim.FallingAsleep ? Visibility.Visible : Visibility.Collapsed;
 
         var spriteTop = ActualHeight - PiriHost.Height - GroundMargin - _lift;
         Canvas.SetLeft(PiriHost, _walk.X);
         Canvas.SetTop(PiriHost, spriteTop);
 
-        UpdateBlink(dt);
-        var frameName = PickFrame(walking, dt);
-        PiriSprite.Source = _look == WeatherLook.Sun ? WithSunglasses(frameName) : Frame(frameName);
+        PiriSprite.Source = Compose(anim);
         AccessoryFlip.ScaleX = FlipTransform.ScaleX;
         UmbrellaImage.Visibility = _look == WeatherLook.Rain && !_sleeping && !napping && !_dragging && !_falling && !airborne
             ? Visibility.Visible : Visibility.Collapsed;
@@ -302,20 +306,40 @@ public partial class MainWindow : Window
         return _frames.TryGetValue($"{_state.Outfit}/{name}", out var f) ? f : _frames[$"cap/{name}"];
     }
 
-    private string PickFrame(bool walking, double dt)
+    /// <summary>
+    /// Fertiges Bild: Sonnenbrille, flackernde Laterne (abends heller) und Federn beim Landen.
+    /// Jede Kombination wird einmal berechnet und gemerkt – das kostet praktisch keine Leistung.
+    /// </summary>
+    private BitmapSource Compose(AnimFrame a)
     {
-        if (_sleeping || _walk.State == WalkState.Napping)
-            return (int)(_time / 1.6) % 2 == 0 ? "sleep" : "sleep2";   // ruhiges Atmen
-        if (_dragging || _falling || _perch is PerchState.Jumping or PerchState.Dropping)
-            return (int)(_time / 0.15) % 2 == 0 ? "held" : "held2";   // zappelt
-        if (_drinkTimeLeft > 0) return "drink";
-        if (_thirsty) return (int)(_time / 0.6) % 2 == 0 ? "thirsty" : "thirsty2";
-        if (_nowPlaying != null && !walking) return (int)(_time / 0.5) % 2 == 0 ? "vibe1" : "vibe2";  // wippt im Takt
-        if (_blinking) return "blink";
-        if (_lookDir != 0 && !walking) return _lookUp ? "look_up" : "look_side";
-        if (!walking) return (int)(_time / 0.8) % 2 == 0 ? "idle" : "idle2";      // Schwanz wippt
-        _walkAnim += dt;
-        return (int)(_walkAnim * 5) % 2 == 0 ? "walk1" : "walk2";
+        var sun = _look == WeatherLook.Sun;
+        var src = sun ? WithSunglasses(a.Frame) : Frame(a.Frame);
+        var glow = _skin == null;   // eigene Skins haben keinen Lichtschein
+        if (a.Squash == Squash.None && !glow) return src;
+        var hour = DateTime.Now.Hour;
+        var evening = hour >= 19 || hour < 7;
+        var key = $"{_skin?.Name ?? _state.Outfit}|{a.Frame}|{sun}|{a.Squash}|{(glow ? a.Lantern : -1)}|{evening}";
+        if (_fxCache.TryGetValue(key, out var done)) return done;
+        var result = src;
+        try
+        {
+            var (px, w, h, format) = Pixels(src);
+            if (glow) px = SpriteEffects.LanternGlow(px, a.Lantern, evening) ?? px;
+            if (a.Squash != Squash.None)
+            {
+                var (sx, sy) = SpriteEffects.Factors(a.Squash);
+                px = SpriteEffects.Stretch(px, w, h, sx, sy);
+            }
+            var bmp = BitmapSource.Create(w, h, 96, 96, format, null, px, w * 4);
+            bmp.Freeze();
+            result = bmp;
+        }
+        catch
+        {
+            // dann eben ohne Effekt
+        }
+        _fxCache[key] = result;
+        return result;
     }
 
     private void LoadFrames()
@@ -622,6 +646,7 @@ public partial class MainWindow : Window
         Canvas.SetLeft(UmbrellaImage, ux * scale - UmbrellaAnchorX * us);
         Canvas.SetTop(UmbrellaImage, uy * scale - UmbrellaAnchorY * us);
         _shadeCache.Clear();
+        _fxCache.Clear();
         UpdateBounds();
     }
 
@@ -930,6 +955,7 @@ public partial class MainWindow : Window
         if (_lift > 0) return;
 
         _lift = 0;
+        if (_firstImpact == 0) _firstImpact = -_liftVelocity;
         if (_liftVelocity < -350)
         {
             _liftVelocity = -_liftVelocity * 0.35;   // kleiner Hüpfer
@@ -937,6 +963,8 @@ public partial class MainWindow : Window
         }
         _falling = false;
         _liftVelocity = 0;
+        _anim.Land(_firstImpact / 1200);
+        _firstImpact = 0;
         if (_openQuestion == null) Say(Phrases.Random(Phrases.Landed, _random), 3);
     }
 
@@ -1066,7 +1094,7 @@ public partial class MainWindow : Window
     private BitmapSource WithSunglasses(string frameName)
     {
         var src = Frame(frameName);
-        if (frameName.StartsWith("sleep", StringComparison.Ordinal)) return src;
+        if (frameName is "sleep" or "sleep2") return src;
         var key = (_skin?.Name ?? _state.Outfit) + "|" + frameName;
         if (!_shadeCache.TryGetValue(key, out var shaded))
         {
@@ -1169,6 +1197,7 @@ public partial class MainWindow : Window
                 MoveStrip(_jumpFrom + (_jumpTo - _jumpFrom) * ease - Math.Sin(Math.PI * t) * 50 * _scale);
                 _walk.Teleport(_jumpFromX + (_jumpToX - _jumpFromX) * t);
                 if (t < 1) return;
+                _anim.Land(0.6);
                 _perch = PerchState.Perched;
                 _perchUntil = DateTime.Now.AddSeconds(120 + _random.Next(240));
                 UpdateBounds();
@@ -1200,6 +1229,7 @@ public partial class MainWindow : Window
                     return;
                 }
                 BackToGround();
+                _anim.Land(1);
                 if (_openQuestion == null) Say(Phrases.Random(Phrases.Landed, _random), 3);
                 return;
         }

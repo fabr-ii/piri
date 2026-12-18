@@ -27,12 +27,12 @@ internal static class SkinLoader
 
             if (SkinLayout.CellSize(w, h) is not { } cell)
             {
-                error = $"skin.png muss quadratisch sein und 4 x 4 gleich große Felder haben (z. B. 160 x 160). Ist: {w} x {h}.";
+                error = $"skin.png muss 4 x 4 gleich große Felder haben (z. B. 160 x 160), oder 4 x 7 mit den Zusatz-Bewegungen (160 x 280). Ist: {w} x {h}.";
                 return null;
             }
 
             var frames = new Dictionary<string, Frame>();
-            foreach (var frame in SkinLayout.Frames)
+            foreach (var frame in SkinLayout.FramesIn(h, cell))
             {
                 var (x, y) = SkinLayout.CellOrigin(frame, cell);
                 var crop = Frame.Crop(px, w, x, y, cell);
@@ -43,8 +43,9 @@ internal static class SkinLoader
                 error = "Feld 1 (Stehen) ist leer – das braucht Piri mindestens.";
                 return null;
             }
-            foreach (var frame in SkinLayout.Frames)
-                if (!frames.ContainsKey(frame)) frames[frame] = frames[frame.StartsWith("sleep") && frames.ContainsKey("sleep") ? "sleep" : "idle"];
+            // Leere oder fehlende Felder bekommen das nächstähnliche Bild (z. B. Laufen 3 → Laufen 1).
+            foreach (var frame in SkinLayout.AllFrames)
+                if (!frames.ContainsKey(frame)) frames[frame] = frames[SkinLayout.Resolve(frame, frames.ContainsKey)];
 
             var json = Path.Combine(dir, "skin.json");
             return new LoadedSkin(name, cell, SkinConfig.Parse(File.Exists(json) ? File.ReadAllText(json) : null), frames);
@@ -61,7 +62,7 @@ internal static class SkinLoader
     {
         Directory.CreateDirectory(Folder);
         foreach (var file in new[] { "skin-vorlage.png", "skin-leer.png", "skin-anleitung.png" })
-            CopyAsset(file, Path.Combine(Folder, file));
+            CopyAsset(file, Path.Combine(Folder, file), overwrite: true);
 
         var example = Path.Combine(Folder, "MeinSkin");
         if (!Directory.Exists(example))
@@ -75,6 +76,7 @@ internal static class SkinLoader
         Directory.CreateDirectory(lumi);
         CopyAsset("Lumi/skin.png", Path.Combine(lumi, "skin.png"), overwrite: true);
         CopyAsset("Lumi/skin.json", Path.Combine(lumi, "skin.json"), overwrite: true);
+        File.WriteAllText(Path.Combine(Folder, "LIESMICH.txt"), SkinLayout.Guide);
     }
 
     private static void CopyAsset(string name, string target, bool overwrite = false)

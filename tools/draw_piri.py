@@ -123,7 +123,9 @@ def colored(cells, c):
     return {p: c for p in cells}
 
 
-def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal"):
+def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal", hat_bob=0, lantern_at=None, arm=None):
+    """legs: 0 stehen, 1/2 Schritt (ein Fuß hoch), 3/4 Durchschwingen (ein Fuß weit hoch).
+    lantern_at: (x, y) der Hand mit Laterne (sonst normal). arm: Pose der freien Pfote (rub/scratch1/scratch2/stretch)."""
     cv = Canvas()
     # Schwanz (hinter allem)
     tail = thick_line(14, 34, 7, 33, 1.0) | thick_line(7, 33, 4, 27 + bob_tail, 1.0)
@@ -137,12 +139,14 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal
             cv.shape(colored(thick_line(fx + (2 if fx < 20 else -2), 34, fx, 37, 1.0), "B"), None)
             cv.shape(colored(ellipse(fx, 38, 1.8, 1.2), "B"), None)
     else:
-        lx = {0: (0, 0), 1: (-1, 1), 2: (1, -1)}[legs]
-        for fx, lift in ((15 + lx[0], 0 if legs != 1 else 1), (22 + lx[1], 0 if legs != 2 else 1)):
+        feet = {0: ((15, 0), (22, 0)), 1: ((14, 1), (23, 0)), 2: ((16, 0), (21, 1)),
+                3: ((15, 2), (22, 0)), 4: ((15, 0), (22, 2)), 5: ((15, 1), (22, 1))}[legs]
+        for fx, lift in feet:
             cv.shape(colored(ellipse(fx + 1, 37 - lift, 2.2, 1.4), "B"), None)
 
     # Hinterer Arm (links, kleine Pfote am Bauch)
-    cv.shape(colored(thick_line(13, 27, 14, 31, 1.2), "b"), None)
+    if arm is None:
+        cv.shape(colored(thick_line(13, 27, 14, 31, 1.2), "b"), None)
 
     # Körper
     cv.shape(ellipse(20, 30, 7.5, 7, fur), None)
@@ -157,12 +161,19 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal
 
     # Augen
     for ex in (15.5, 24.5):
-        if mood in ("drink", "vibe1", "vibe2"):
+        if mood in ("yawn", "stretch") or (mood == "rub" and ex > 20):
+            # fest zugekniffen
+            cx = int(ex)
+            for dx, dy in ((-2, 19), (-1, 20), (0, 20), (1, 20), (2, 19)):
+                cv.set(cx + dx, dy, "e")
+        elif mood == "rub":
+            pass   # Auge ist hinter der Pfote
+        elif mood in ("drink", "vibe1", "vibe2", "scratch"):
             # fröhliche Augen ^ ^
             cx = int(ex)
             for dx, dy in ((-2, 21), (-1, 20), (0, 19), (1, 20), (2, 21)):
                 cv.set(cx + dx, dy, "e")
-        elif mood == "thirsty":
+        elif mood in ("thirsty", "sleepy"):
             # müde, halb geschlossene Augen
             eye = ellipse(ex, 20.5, 2.6, 2.0, lambda nx, ny: "e" if ny > 0.3 else "E")
             cv.shape(eye, None, outline=False)
@@ -177,13 +188,21 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal
             cv.shape(eye, None, outline=False)
         else:
             # look_up: Augen nach oben-vorne, look_side: nur nach vorne
-            ox = 1 if mood in ("look_up", "look_side") else 0
+            ox = 1 if mood in ("look_up", "look_side", "lantern") else (-1 if mood == "look_back" else 0)
             oy = -1 if mood == "look_up" else 0
             eye = ellipse(ex + ox, 19.5 + oy, 2.6, 3.2, lambda nx, ny: "e" if ny > 0.55 else "E")
             cv.shape(eye, None, outline=False)
 
     if mood == "held":
         cv.shape({(20, 24): "K", (21, 24): "K", (20, 25): "T", (21, 25): "T"}, None)   # kleiner "Oh!"-Mund
+    if mood in ("yawn", "stretch"):
+        if mood == "yawn":
+            mouth = ellipse(20.5, 24.3, 2.4, 2.6, lambda nx, ny: "T" if ny > -0.45 and abs(nx) < 0.8 else "K")
+        else:
+            mouth = {(20, 24): "K", (21, 24): "K", (20, 25): "T", (21, 25): "T"}
+        cv.shape(mouth, None, outline=False)
+    if mood == "sleepy":
+        cv.set(20, 24, "K"); cv.set(21, 24, "K")
     if mood == "thirsty":
         cv.shape({(20, 24): "T", (20, 25): "T", (21, 25): "T"}, None)          # Zunge raus
         cv.shape({(30, 9): "D", (30, 10): "D", (29, 10): "D", (31, 10): "D", (30, 11): "D"}, None)  # Schweißtropfen
@@ -192,10 +211,22 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal
         note = {(34, ny + y): "Y" for y in range(5)} | {(35, ny): "Y", (36, ny + 1): "Y"} | {(32, ny + 4): "Y", (33, ny + 4): "Y", (33, ny + 5): "Y", (32, ny + 5): "Y"}
         cv.shape(note, None)
 
-    draw_hat_standing(cv, OUTFIT)
+    draw_hat_standing(cv, OUTFIT, hat_bob)
+
+    # Freie Pfote (links), wenn sie etwas tut
+    if arm == "rub":
+        cv.shape(colored(thick_line(12, 28, 14, 22, 1.2), "m"), None)
+        cv.shape(colored(ellipse(15.5, 20.5, 2.2, 2.0), "m"), None)          # reibt sich das Auge
+    elif arm in ("scratch1", "scratch2"):
+        py = 14 if arm == "scratch1" else 16
+        cv.shape(colored(thick_line(12, 28, 9, py + 2, 1.2), "m"), None)
+        cv.shape(colored(ellipse(9.5, py, 1.9, 1.7), "m"), None)            # kratzt sich unter der Mütze
+    elif arm == "stretch":
+        cv.shape(colored(thick_line(13, 27, 7, 24, 1.2), "m"), None)
+        cv.shape(colored(ellipse(6.5, 23.5, 1.8, 1.6), "m"), None)          # Arm weit raus
 
     # Vorderer Arm (rechts) hält die Laterne
-    hx, hy = 31 + lantern_swing, 27
+    hx, hy = lantern_at if lantern_at else (31 + lantern_swing, 27)
     cv.shape(colored(thick_line(25, 26, hx, hy, 1.4), "m"), None)
     cv.shape(colored(ellipse(hx + 0.5, hy + 0.5, 1.8, 1.6), "B"), None)
 
@@ -235,12 +266,13 @@ def draw_standing(legs=0, blink=False, lantern_swing=0, bob_tail=0, mood="normal
     return cv
 
 
-def draw_hat_standing(cv, outfit):
-    """Kopfbedeckung im Stehen. Kopf: Mitte x=20, Oberkante ca. y=11."""
+def draw_hat_standing(cv, outfit, hat_bob=0):
+    """Kopfbedeckung im Stehen. Kopf: Mitte x=20, Oberkante ca. y=11. hat_bob: Zipfel hängt beim Laufen nach."""
     if outfit in ("cap", "santa"):
         main, shade, light, rim, rim_s = ("C", "c", "h", "W", "w") if outfit == "cap" else ("R", "r", "R", "S", "s")
         cap = {}
-        for p in polygon([(10, 12), (30, 12), (26, 6), (19, 3), (11, 3), (5, 5), (3, 8), (8, 7)]):
+        tip = hat_bob
+        for p in polygon([(10, 12), (30, 12), (26, 6), (19, 3), (11, 3 + tip), (5, 5 + tip), (3, 8 + tip), (8, 7 + tip)]):
             x, y = p
             cap[p] = light if (y <= 5 and x >= 14) else (shade if (x + y) % 7 == 0 or y >= 11 else main)
         cv.shape(cap, None)
@@ -251,12 +283,12 @@ def draw_hat_standing(cv, outfit):
             rim_px[(x, 13)] = rim_s
         cv.shape(rim_px, None)
         if outfit == "cap":
-            moon = {p: ("y" if p[0] <= 2 else "Y") for p in ellipse(3, 8, 2.4, 2.4)}
-            for p in ellipse(4.3, 7, 1.6, 1.6):
+            moon = {p: ("y" if p[0] <= 2 else "Y") for p in ellipse(3, 8 + tip, 2.4, 2.4)}
+            for p in ellipse(4.3, 7 + tip, 1.6, 1.6):
                 moon.pop(p, None)
             cv.shape(moon, None)
         else:
-            cv.shape({p: ("s" if p[1] >= 9 else "S") for p in ellipse(3, 8, 2.6, 2.6)}, None)
+            cv.shape({p: ("s" if p[1] >= 9 + tip else "S") for p in ellipse(3, 8 + tip, 2.6, 2.6)}, None)
     elif outfit == "headphones":
         band = thick_line(9, 15, 12, 8, 1.0) | thick_line(12, 8, 20, 6, 1.0) | thick_line(20, 6, 28, 8, 1.0) | thick_line(28, 8, 31, 15, 1.0)
         cv.shape(colored(band, "k"), None)
@@ -369,7 +401,7 @@ def build_frames():
         "idle": draw_standing(),
         "idle2": draw_standing(bob_tail=1),
         "walk1": draw_standing(legs=1, lantern_swing=1),
-        "walk2": draw_standing(legs=2, lantern_swing=0, bob_tail=1),
+        "walk2": draw_standing(legs=3, lantern_swing=1, bob_tail=1, hat_bob=1),
         "blink": draw_standing(blink=True),
         "thirsty": draw_standing(mood="thirsty"),
         "thirsty2": draw_standing(mood="thirsty", bob_tail=1),
@@ -382,6 +414,19 @@ def build_frames():
         "look_up": draw_standing(mood="look_up"),
         "sleep": draw_sleeping(0),
         "sleep2": draw_sleeping(1),
+        # ab hier: flüssigere Animationen (Laufen 3/4, Einschlafen/Aufwachen, Langeweile)
+        "walk3": draw_standing(legs=2, lantern_swing=0),
+        "walk4": draw_standing(legs=4, lantern_swing=0, bob_tail=1, hat_bob=1),
+        "yawn": draw_standing(mood="yawn", hat_bob=1),
+        "rub": draw_standing(mood="rub", arm="rub"),
+        "stretch": draw_standing(mood="stretch", arm="stretch", lantern_at=(33, 23)),
+        "stretch2": draw_standing(mood="stretch", arm="stretch", lantern_at=(34, 21), legs=5, bob_tail=-2),
+        "scratch1": draw_standing(mood="scratch", arm="scratch1"),
+        "scratch2": draw_standing(mood="scratch", arm="scratch2", bob_tail=1),
+        "look_back": draw_standing(mood="look_back"),
+        "lantern1": draw_standing(mood="lantern", lantern_at=(30, 21)),
+        "lantern2": draw_standing(mood="lantern", lantern_at=(32, 20), bob_tail=1),
+        "sleepy": draw_standing(mood="sleepy", hat_bob=1),
     }
 
 

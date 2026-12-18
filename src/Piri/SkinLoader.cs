@@ -44,12 +44,12 @@ internal static class SkinLoader
             bgra.Freeze();
             if (SkinLayout.CellSize(bgra.PixelWidth, bgra.PixelHeight) is not { } cell)
             {
-                error = $"skin.png muss quadratisch sein und 4 x 4 gleich große Felder haben (z. B. 160 x 160). Ist: {bgra.PixelWidth} x {bgra.PixelHeight}.";
+                error = $"skin.png muss 4 x 4 gleich große Felder haben (z. B. 160 x 160), oder 4 x 7 mit den Zusatz-Bewegungen (160 x 280). Ist: {bgra.PixelWidth} x {bgra.PixelHeight}.";
                 return null;
             }
 
             var frames = new Dictionary<string, BitmapSource>();
-            foreach (var frame in SkinLayout.Frames)
+            foreach (var frame in SkinLayout.FramesIn(bgra.PixelHeight, cell))
             {
                 var (x, y) = SkinLayout.CellOrigin(frame, cell);
                 var crop = new CroppedBitmap(bgra, new Int32Rect(x, y, cell, cell));
@@ -61,9 +61,9 @@ internal static class SkinLoader
                 error = "Feld 1 (Stehen) ist leer – das braucht Piri mindestens.";
                 return null;
             }
-            // Leere Felder fallen auf "Stehen" zurück.
-            foreach (var frame in SkinLayout.Frames)
-                if (!frames.ContainsKey(frame)) frames[frame] = frames[frame.StartsWith("sleep") && frames.ContainsKey("sleep") ? "sleep" : "idle"];
+            // Leere oder fehlende Felder bekommen das nächstähnliche Bild (z. B. Laufen 3 → Laufen 1).
+            foreach (var frame in SkinLayout.AllFrames)
+                if (!frames.ContainsKey(frame)) frames[frame] = frames[SkinLayout.Resolve(frame, frames.ContainsKey)];
 
             var config = SkinConfig.Parse(File.Exists(json) ? File.ReadAllText(json) : null);
             return new LoadedSkin(name, cell, config, frames);
@@ -89,7 +89,7 @@ internal static class SkinLoader
     {
         Directory.CreateDirectory(Folder);
         foreach (var file in new[] { "skin-vorlage.png", "skin-leer.png", "skin-anleitung.png" })
-            CopyResource(file, Path.Combine(Folder, file));
+            CopyResource(file, Path.Combine(Folder, file), overwrite: true);
 
         var example = Path.Combine(Folder, "MeinSkin");
         if (!Directory.Exists(example))
@@ -107,8 +107,8 @@ internal static class SkinLoader
         CopyResource("Lumi/skin.png", Path.Combine(lumi, "skin.png"), overwrite: true);
         CopyResource("Lumi/skin.json", Path.Combine(lumi, "skin.json"), overwrite: true);
 
-        var readme = Path.Combine(Folder, "LIESMICH.txt");
-        if (!File.Exists(readme)) File.WriteAllText(readme, ReadmeText);
+        // Vorlagen und Anleitung gehören zu Piri: immer aktuell halten
+        File.WriteAllText(Path.Combine(Folder, "LIESMICH.txt"), SkinLayout.Guide);
     }
 
     private static void CopyResource(string name, string target, bool overwrite = false)
@@ -121,34 +121,4 @@ internal static class SkinLoader
         src.CopyTo(dst);
     }
 
-    private const string ReadmeText = """
-        EIGENE SKINS FÜR PIRI
-        =====================
-
-        1. Leg einen neuen Ordner an, z. B. "skins\Mein Monster".
-        2. Leg darin ein Bild "skin.png" ab:
-           - quadratisch, 4 x 4 gleich große Felder (Standard: 160 x 160 Pixel, also 40 x 40 pro Feld)
-           - durchsichtiger Hintergrund (PNG mit Transparenz)
-           - die Figur schaut immer nach RECHTS (Piri spiegelt sie beim Linkslaufen selbst)
-           - Füße unten im Feld, damit er auf dem Bildschirmrand steht
-        3. Reihenfolge der Felder (zeilenweise, siehe skin-anleitung.png):
-            1 Stehen        2 Stehen 2 (Atmen)   3 Laufen 1          4 Laufen 2
-            5 Blinzeln      6 Durst              7 Durst 2           8 Trinken
-            9 Musik 1      10 Musik 2           11 Hochgehoben      12 Hochgehoben 2
-           13 Schaut zur Maus  14 Schaut hoch   15 Schlafen         16 Schlafen 2
-           Leere Felder sind okay – dann nimmt Piri "Stehen" (bzw. "Schlafen").
-        4. Optional "skin.json" daneben:
-           { "scale": 0, "showClock": true, "clockX": 20, "clockY": 32 }
-           scale     = Bildschirmpixel pro Skin-Pixel (0 = automatisch, ca. 120 px groß)
-           showClock = Uhrzeit auf dem Bauch anzeigen
-           clockX/Y  = Mitte der Uhr in Skin-Pixeln innerhalb eines Feldes
-           Wetter (optional):
-           "eyes": ["#E8434F"]           = Augenfarben, dort setzt Piri bei Sonne die Sonnenbrille auf
-           "umbrellaX": 8, "umbrellaY": 25 = wo der Regenschirm gehalten wird (Skin-Pixel)
-        5. Rechtsklick auf Piri -> Skin -> deinen Ordner wählen. Nach Änderungen am Bild
-           einfach den Skin nochmal auswählen, dann lädt Piri ihn neu.
-
-        Tipp: Kostenlose Pixel-Programme: Aseprite (kostenpflichtig, aber super), LibreSprite,
-        Piskel (im Browser). "skin-vorlage.png" ist Piri zum Übermalen, "skin-leer.png" ein leeres Blatt.
-        """;
 }

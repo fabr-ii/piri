@@ -88,6 +88,11 @@ in Piris Menü unter **„Was kann ich hier nicht?“**.
 
 ## Was Piri schon kann
 
+- **Flüssige Animationen:** Laufen mit 4 Bildern (die Mütze wippt mit). Beim Einschlafen wird Piri müde, gähnt
+  und reibt sich die Augen, beim Aufwachen streckt er sich. Steht er länger rum, kratzt er sich am Kopf, schaut sich
+  um oder spielt mit seiner Laterne. Beim Landen wird er kurz platt und federt zurück. Das Laternenlicht flackert
+  und ist abends (19–7 Uhr) etwas heller. Kostet praktisch keine Leistung: jedes Bild wird nur einmal berechnet,
+  beim Zocken ist die Animation ganz aus.
 - **Wetter-Look:** Bei Sonne (tagsüber) trägt Piri eine Sonnenbrille, bei Regen hält er einen Schirm und es tröpfelt,
   bei Schnee rieseln Flocken und bleiben unten liegen (tauen später wieder). Zum Ausprobieren:
   Rechtsklick → „Wetter-Look testen“.
@@ -124,7 +129,7 @@ in Piris Menü unter **„Was kann ich hier nicht?“**.
   ![Outfits](docs/piri-outfits.png)
 - **Nacht-Modus:** Zwischen 1 und 5 Uhr ist Piri müde, läuft langsamer, döst öfter und erinnert dich alle 30 Minuten ans Schlafengehen
 - **Gaming-Modus:** Läuft ein Spiel im Vollbild (Browser und Videoplayer wie YouTube oder VLC zählen nicht), hält Piri still, zeigt nur noch eine Zeile (CPU, GPU, RAM, Temperaturen) und pausiert Animation, Prozess-Scans, Musik- und Wetterabfrage. Hitzewarnungen bleiben an
-- **Eigene Skins:** Rechtsklick → Skin → „Skin-Ordner öffnen“. Dort liegen Vorlage, leeres Blatt, Anleitung und ein Beispiel-Ordner `MeinSkin`. Ein Skin ist ein PNG mit 4 x 4 Feldern (Standard 160 x 160); Details in `LIESMICH.txt` im Ordner. Mitgeliefert: der Skin **Lumi**, eine kleine Elfen-Magierin (`tools/draw_lumi.py`).
+- **Eigene Skins:** Rechtsklick → Skin → „Skin-Ordner öffnen“. Dort liegen Vorlage, leeres Blatt, Anleitung und ein Beispiel-Ordner `MeinSkin`. Ein Skin ist ein PNG mit 4 x 4 Feldern (Standard 160 x 160), freiwillig 4 x 7 mit den neuen Bewegungen (160 x 280); Details in `LIESMICH.txt` im Ordner. Mitgeliefert: der Skin **Lumi**, eine kleine Elfen-Magierin (`tools/draw_lumi.py`).
 
   ![Skin-Anleitung](docs/skin-anleitung.png)
 - **Autostart:** Rechtsklick → „Mit Windows starten“
