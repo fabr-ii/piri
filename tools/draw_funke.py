@@ -2,7 +2,7 @@
 
 python tools/draw_funke.py <ausgabe-ordner>   -> skin.png (160x280, alle 28 Felder) + skin.json ("flying": true)
 
-Funke: mintgrün, pfirsichfarbener Bauch, korallrosa Flügel, kleine Hörner, schläft auf einem Haufen Goldmünzen.
+Funke: dunkelgrau, gelber Bauch, rote Flügel, rote Augen, kleine Hörner, schläft auf einem Haufen Goldmünzen.
 Beim "Laufen" fliegt er (Felder 3, 4, 17, 18 = Flügelschlag oben/Mitte/unten/Mitte).
 """
 import json, os, sys
@@ -13,20 +13,20 @@ from PIL import Image
 PAL = {
     ".": None,
     "K": "#1C1220",   # Kontur
-    "O": "#4FC59A",   # Körper mint
-    "o": "#2E8F6E",   # Körper Schatten
-    "U": "#8BE8C2",   # Körper Licht
-    "B": "#FFD9B3",   # Bauch pfirsich
-    "b": "#F0B98C",   # Bauch Streifen
-    "V": "#FF8A9A",   # Flügelhaut korallrosa
-    "v": "#D9607A",   # Flügelhaut Schatten
-    "X": "#9E3F5A",   # Flügelknochen
+    "O": "#43434F",   # Körper dunkelgrau
+    "o": "#2A2A33",   # Körper Schatten
+    "U": "#646478",   # Körper Licht
+    "B": "#FFD24A",   # Bauch gelb
+    "b": "#E0A82E",   # Bauch Streifen
+    "V": "#D9343F",   # Flügelhaut rot
+    "v": "#A02232",   # Flügelhaut Schatten
+    "X": "#5E1018",   # Flügelknochen
     "C": "#F3E6C4",   # Hörner / Zähnchen
     "c": "#CDBE98",   # Hörner Schatten
     "S": "#FFF8EC",   # Augen weiß
-    "I": "#7B4DB8",   # Iris lila
+    "I": "#E8343F",   # Iris rot
     "E": "#FFFFFF",   # Glanzpunkt
-    "P": "#FF6F8E",   # Bäckchen / Zunge
+    "P": "#D9607A",   # Bäckchen / Zunge
     "G": "#FFD54A",   # Gold
     "g": "#C9962A",   # Gold Schatten
     "Y": "#FFF3B0",   # Gold Glanz / Flamme hell
@@ -146,10 +146,10 @@ def head(cv, mood="normal", look=(0, 0), mouth=None):
         cx = ex + ox
         if mood in ("blink", "squeeze"):
             for dx, dy in ((-2, 17), (-1, 18), (0, 18), (1, 18), (2, 17)) if mood == "squeeze" else ((-1, 18), (0, 18), (1, 18)):
-                cv.set(cx + dx, dy, "K")
+                cv.set(cx + dx, dy, "I")
         elif mood == "happy":
             for dx, dy in ((-2, 18), (-1, 17), (0, 16), (1, 17), (2, 18)):
-                cv.set(cx + dx, dy, "K")
+                cv.set(cx + dx, dy, "I")
         elif mood in ("sleepy", "thirsty"):
             cv.shape({p: ("I" if p[1] >= 18 else "S") for p in ellipse(cx, 17.8, 2.2, 1.6)}, None)
             cv.set(cx + 1, 18, "K")
@@ -159,7 +159,7 @@ def head(cv, mood="normal", look=(0, 0), mouth=None):
             pass                             # Pfote vor dem Auge
         elif mood == "rub":
             for dx, dy in ((-2, 17), (-1, 18), (0, 18), (1, 18), (2, 17)):
-                cv.set(cx + dx, dy, "K")
+                cv.set(cx + dx, dy, "I")
         else:
             ry = 3.2 if mood == "held" else 2.7
             cv.shape({p: "S" for p in ellipse(cx, 17 + oy, 2.3, ry)}, None)
@@ -272,7 +272,7 @@ def draw_sleeping(breath=0):
     cv.shape(ellipse(5.5, 29, 3.2, 2.4, lambda nx, ny: "U" if ny < -0.2 else "O"), None)
     cv.set(3, 28, "K")
     for ex in (10, 15):                           # geschlossene Augen
-        cv.set(ex - 1, 26, "K"); cv.set(ex, 27, "K"); cv.set(ex + 1, 26, "K")
+        cv.set(ex - 1, 26, "I"); cv.set(ex, 27, "I"); cv.set(ex + 1, 26, "I")
     cv.set(12, 29, "P")
     # Rauchkringel aus der Nase
     smoke(cv, 2 - breath, 24 - breath * 2, big=bool(breath))
@@ -327,5 +327,5 @@ if __name__ == "__main__":
     img.save(os.path.join(out, "skin.png"))
     with open(os.path.join(out, "skin.json"), "w") as f:
         json.dump({"scale": 3, "showClock": True, "clockX": 20.5, "clockY": 31.5,
-                   "eyes": ["#FFF8EC", "#7B4DB8"], "umbrellaX": 5, "umbrellaY": 30, "flying": True}, f, indent=2)
+                   "eyes": ["#FFF8EC", "#E8343F"], "umbrellaX": 5, "umbrellaY": 30, "flying": True}, f, indent=2)
     print("ok")
