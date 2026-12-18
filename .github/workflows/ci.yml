@@ -15,10 +15,13 @@ env:
   # Jeder Build bekommt eine eigene Versionsnummer. Piri vergleicht sie mit seiner eigenen,
   # um zu merken, dass es ein Update gibt.
   PIRI_VERSION: 0.2.${{ github.run_number }}
+  AVALONIA_TELEMETRY_OPTOUT: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
 
 jobs:
-  # Piris Logik (Piri.Core) ist nicht an Windows gebunden: Tests laufen auf allen drei Systemen.
-  core-tests:
+  # Tests auf allen drei Systemen: Piris Logik (Piri.Core) überall, die Mac/Linux-App auf Mac und Linux
+  # (dort wird auch echt gemessen: CPU, RAM, Platte).
+  tests:
     strategy:
       fail-fast: false
       matrix:
@@ -34,7 +37,12 @@ jobs:
       - name: Test Piri.Core
         run: dotnet test tests/Piri.Core.Tests -c Release
 
-  build:
+      - name: Test Mac/Linux-App
+        if: runner.os != 'Windows'
+        run: dotnet test tests/Piri.Desktop.Tests -c Release
+
+  # ---------- Windows (WPF) ----------
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,14 +51,8 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Restore
-        run: dotnet restore Piri.sln
-
       - name: Build
-        run: dotnet build Piri.sln -c Release --no-restore -p:Version=${{ env.PIRI_VERSION }}
-
-      - name: Test
-        run: dotnet test Piri.sln -c Release --no-build --logger "trx;LogFileName=results.trx"
+        run: dotnet build src/Piri/Piri.csproj -c Release -p:Version=${{ env.PIRI_VERSION }}
 
       # Kein Single-File-Bündel: selbstentpackende .exe-Dateien werden von Virenscannern und
       # Browsern oft fälschlich als gefährlich eingestuft. Stattdessen ein normaler Ordner.
@@ -66,14 +68,116 @@ jobs:
           name: Piri-win-x64
           path: publish/Piri
 
-      # Bei jedem Push auf main: neue Version veröffentlichen. Piri findet sie darüber
-      # und fragt, ob er sich updaten soll.
       - name: Zip für Release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: Compress-Archive -Path publish/Piri/* -DestinationPath publish/Piri-win-x64.zip
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-win-x64
+          path: publish/Piri-win-x64.zip
+
+  # ---------- Linux (Avalonia) ----------
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish Piri für Linux
+        run: >
+          dotnet publish src/Piri.Desktop/Piri.Desktop.csproj -c Release -r linux-x64 --self-contained true
+          -p:PublishSingleFile=false -p:DebugType=none -p:Version=${{ env.PIRI_VERSION }}
+          -o publish/linux/Piri
+
+      - name: Paket bauen
+        run: |
+          cp src/Piri.Desktop/Assets/piri.png publish/linux/Piri/piri.png
+          chmod +x publish/linux/Piri/Piri
+          tar -czf publish/Piri-linux-x64.tar.gz -C publish/linux Piri
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-x64
+          path: publish/Piri-linux-x64.tar.gz
+
+  # ---------- macOS (Avalonia) ----------
+  mac:
+    strategy:
+      matrix:
+        rid: [osx-arm64, osx-x64]   # Apple-Chip (M1 …) und ältere Intel-Macs
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish Piri für Mac
+        run: >
+          dotnet publish src/Piri.Desktop/Piri.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained true
+          -p:PublishSingleFile=false -p:DebugType=none -p:Version=${{ env.PIRI_VERSION }}
+          -o publish/Piri.app/Contents/MacOS
+
+      - name: Piri.app bauen
+        run: |
+          APP=publish/Piri.app
+          mkdir -p "$APP/Contents/Resources" piri.iconset
+          SRC=src/Piri.Desktop/Assets/piri.png
+          for s in 16 32 128 256; do
+            sips -z $s $s "$SRC" --out piri.iconset/icon_${s}x${s}.png >/dev/null
+            sips -z $((s*2)) $((s*2)) "$SRC" --out piri.iconset/icon_${s}x${s}@2x.png >/dev/null
+          done
+          iconutil -c icns piri.iconset -o "$APP/Contents/Resources/piri.icns"
+          cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>Piri</string>
+            <key>CFBundleDisplayName</key><string>Piri</string>
+            <key>CFBundleIdentifier</key><string>de.piri.companion</string>
+            <key>CFBundleExecutable</key><string>Piri</string>
+            <key>CFBundleIconFile</key><string>piri</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleVersion</key><string>${PIRI_VERSION}</string>
+            <key>CFBundleShortVersionString</key><string>${PIRI_VERSION}</string>
+            <key>LSMinimumSystemVersion</key><string>12.0</string>
+            <key>LSUIElement</key><true/>
+            <key>NSHighResolutionCapable</key><true/>
+            <key>NSAppleEventsUsageDescription</key><string>Piri möchte sehen, welcher Song in Spotify oder Musik gerade läuft.</string>
+          </dict>
+          </plist>
+          PLIST
+          sed -i '' 's/^          //' "$APP/Contents/Info.plist"
+          chmod +x "$APP/Contents/MacOS/Piri"
+          # Ohne Apple-Entwicklerkonto: "ad-hoc" signieren, damit macOS die App überhaupt startet
+          codesign --force --deep --sign - "$APP"
+          ditto -c -k --keepParent "$APP" "publish/Piri-${{ matrix.rid }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.rid }}
+          path: publish/Piri-${{ matrix.rid }}.zip
+
+  # ---------- Release ----------
+  # Bei jedem Push auf main: neue Version für alle Systeme veröffentlichen. Piri findet sie darüber
+  # und fragt, ob er sich updaten soll.
+  release:
+    needs: [tests, windows, linux, mac]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+
       - name: Release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.PIRI_VERSION }}
@@ -81,4 +185,4 @@ jobs:
           target_commitish: ${{ github.sha }}
           body: ${{ github.event.head_commit.message }}
           make_latest: true
-          files: publish/Piri-win-x64.zip
+          files: dist/*

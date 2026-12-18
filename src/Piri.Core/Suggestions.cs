@@ -59,6 +59,13 @@ public sealed class SuggestionEngine
         "StartMenuExperienceHost", "ShellExperienceHost", "TextInputHost", "audiodg", "spoolsv", "conhost",
         "MsMpEng", "NisSrv", "SecurityHealthService", "SecurityHealthSystray", "MemCompression", "Memory Compression",
         "System Interrupts", "WmiPrvSE", "dllhost", "LsaIso", "Piri",
+        // macOS
+        "kernel_task", "launchd", "WindowServer", "loginwindow", "Finder", "Dock", "SystemUIServer", "mds", "mds_stores",
+        "mdworker", "coreaudiod", "cfprefsd", "trustd", "Spotlight", "ControlCenter", "NotificationCenter",
+        // Linux
+        "systemd", "init", "Xorg", "Xwayland", "gnome-shell", "kwin_x11", "kwin_wayland", "plasmashell", "mutter",
+        "pipewire", "pipewire-pulse", "wireplumber", "pulseaudio", "dbus-daemon", "NetworkManager", "gdm", "sddm",
+        "lightdm", "kthreadd", "sshd", "polkitd", "udisksd", "xdg-desktop-portal",
     };
 
     private readonly SuggestionLimits _limits;

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Piri für macOS und Linux (Avalonia). Die Windows-Version ist src/Piri (WPF). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Piri</AssemblyName>
+    <RootNamespace>Piri.Desktop</RootNamespace>
+    <Version>0.1.0</Version>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon>..\Piri\piri.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Bilder teilt sich die Mac/Linux-Version mit der Windows-Version -->
+    <AvaloniaResource Include="..\Piri\Accessories\umbrella.png" Link="Assets\umbrella.png" />
+    <AvaloniaResource Include="..\Piri\SkinTemplate\*.png" Link="Assets\SkinTemplate\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\Piri\SkinTemplate\Lumi\*" Link="Assets\SkinTemplate\Lumi\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Piri.Desktop.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Piri.Core\Piri.Core.csproj" />
+  </ItemGroup>
+
+</Project>

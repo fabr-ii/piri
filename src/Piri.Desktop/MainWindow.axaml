@@ -1,0 +1,162 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Piri.Desktop.MainWindow"
+        Title="Piri"
+        SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        CanResize="False"
+        Width="360" Height="440">
+
+    <Window.Styles>
+        <Style Selector="TextBlock.stat">
+            <Setter Property="FontFamily" Value="{StaticResource PixelFont}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#E6DCFA"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.value">
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+        </Style>
+        <Style Selector="Border.barback">
+            <Setter Property="Width" Value="60"/>
+            <Setter Property="Height" Value="6"/>
+            <Setter Property="Background" Value="#3D3354"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.pixel">
+            <Setter Property="FontFamily" Value="{StaticResource PixelFont}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#2A1E3A"/>
+            <Setter Property="Background" Value="#7FFFE0"/>
+            <Setter Property="BorderBrush" Value="#2A1E3A"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="Padding" Value="12,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+        <Style Selector="Button.pixel:pointerover">
+            <Setter Property="Opacity" Value="0.8"/>
+        </Style>
+    </Window.Styles>
+
+    <Canvas x:Name="Stage">
+
+        <!-- Dauerhafte PC-Anzeige über Piri -->
+        <Border x:Name="StatsPanel" Background="#E61B1430" BorderBrush="#8E7CC3" BorderThickness="2" Padding="6,4"
+                IsHitTestVisible="False">
+            <StackPanel>
+                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="15,15,15,15,15">
+                    <TextBlock Grid.Row="0" Text="CPU" Classes="stat"/>
+                    <Border Grid.Row="0" Grid.Column="1" Classes="barback">
+                        <Rectangle x:Name="CpuBar" HorizontalAlignment="Left" Width="0" Fill="#7FFFE0"/>
+                    </Border>
+                    <TextBlock Grid.Row="0" Grid.Column="2" x:Name="CpuText" Text="…" Classes="stat value"/>
+
+                    <TextBlock Grid.Row="1" Text="RAM" Classes="stat"/>
+                    <Border Grid.Row="1" Grid.Column="1" Classes="barback">
+                        <Rectangle x:Name="RamBar" HorizontalAlignment="Left" Width="0" Fill="#B9A7E0"/>
+                    </Border>
+                    <TextBlock Grid.Row="1" Grid.Column="2" x:Name="RamText" Text="…" Classes="stat value"/>
+
+                    <TextBlock Grid.Row="2" Text="GPU" Classes="stat"/>
+                    <Border Grid.Row="2" Grid.Column="1" Classes="barback">
+                        <Rectangle x:Name="GpuBar" HorizontalAlignment="Left" Width="0" Fill="#F49AC1"/>
+                    </Border>
+                    <TextBlock Grid.Row="2" Grid.Column="2" x:Name="GpuText" Text="…" Classes="stat value"/>
+
+                    <TextBlock Grid.Row="3" Text="SSD" Classes="stat"/>
+                    <Border Grid.Row="3" Grid.Column="1" Classes="barback">
+                        <Rectangle x:Name="DiskBar" HorizontalAlignment="Left" Width="0" Fill="#FFE27A"/>
+                    </Border>
+                    <TextBlock Grid.Row="3" Grid.Column="2" x:Name="DiskText" Text="…" Classes="stat value"/>
+
+                    <TextBlock Grid.Row="4" Text="°C" Classes="stat"/>
+                    <TextBlock Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" x:Name="TempText" Text="CPU –  GPU –"
+                               Classes="stat value"/>
+                </Grid>
+                <TextBlock x:Name="WeatherLine" Classes="stat" FontWeight="Normal" Margin="0,2,0,0"/>
+                <TextBlock x:Name="MusicLine" Classes="stat" FontWeight="Normal" Foreground="#7FFFE0" MaxWidth="200"
+                           TextTrimming="CharacterEllipsis" Margin="0,2,0,0" IsVisible="False"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Piri: Pixelart mit Uhr auf dem Bauch -->
+        <Canvas x:Name="PiriHost" Width="120" Height="120" Background="Transparent" Cursor="Hand"
+                PointerPressed="Piri_PointerPressed" PointerMoved="Piri_PointerMoved" PointerReleased="Piri_PointerReleased">
+            <Canvas.RenderTransform>
+                <TranslateTransform/>
+            </Canvas.RenderTransform>
+            <Canvas.ContextMenu>
+                <ContextMenu x:Name="PiriMenu">
+                    <MenuItem Header="Frag Piri…" Click="Menu_Ask"/>
+                    <MenuItem Header="Wie spät ist es?" Click="Menu_Time"/>
+                    <MenuItem Header="Piri was zu trinken geben" Click="Menu_Drink"/>
+                    <MenuItem x:Name="OutfitMenu" Header="Outfit"/>
+                    <MenuItem x:Name="SkinMenu" Header="Skin"/>
+                    <MenuItem Header="Wetter-Look testen">
+                        <MenuItem Header="Echtes Wetter" Click="Menu_WeatherLook" Tag=""/>
+                        <MenuItem Header="Sonne" Click="Menu_WeatherLook" Tag="Sun"/>
+                        <MenuItem Header="Regen" Click="Menu_WeatherLook" Tag="Rain"/>
+                        <MenuItem Header="Schnee" Click="Menu_WeatherLook" Tag="Snow"/>
+                    </MenuItem>
+                    <MenuItem Header="Schlaf jetzt" Click="Menu_Sleep"/>
+                    <Separator/>
+                    <MenuItem x:Name="AutostartItem" Header="Mit dem System starten" ToggleType="CheckBox" Click="Menu_Autostart"/>
+                    <MenuItem Header="Einstellungen öffnen" Click="Menu_Settings"/>
+                    <MenuItem Header="Nach Updates suchen" Click="Menu_Update"/>
+                    <MenuItem Header="Was kann ich hier nicht?" Click="Menu_Limits"/>
+                    <MenuItem Header="Piri beenden" Click="Menu_Exit"/>
+                </ContextMenu>
+            </Canvas.ContextMenu>
+
+            <!-- Zubehör hinter Piri (Regenschirm), wird mit Piri gespiegelt -->
+            <Canvas x:Name="AccessoryLayer" Width="120" Height="120" IsHitTestVisible="False" RenderTransformOrigin="50%,50%">
+                <Canvas.RenderTransform>
+                    <ScaleTransform ScaleX="1"/>
+                </Canvas.RenderTransform>
+                <Image x:Name="UmbrellaImage" Source="avares://Piri/Assets/umbrella.png" Stretch="Fill" IsVisible="False"
+                       RenderOptions.BitmapInterpolationMode="None"/>
+            </Canvas>
+
+            <Image x:Name="PiriSprite" Width="120" Height="120" Stretch="Fill"
+                   RenderOptions.BitmapInterpolationMode="None" RenderTransformOrigin="50%,50%">
+                <Image.RenderTransform>
+                    <ScaleTransform ScaleX="1"/>
+                </Image.RenderTransform>
+            </Image>
+
+            <TextBlock x:Name="BellyClock" Width="40" Canvas.Left="41" Canvas.Top="88" TextAlignment="Center"
+                       FontFamily="{StaticResource PixelFont}" FontSize="10" FontWeight="Bold" Foreground="#7FFFE0"
+                       IsHitTestVisible="False" Text="00:00"/>
+        </Canvas>
+
+        <!-- Schlaf-Zzz -->
+        <TextBlock x:Name="Zzz" Text="z Z" FontFamily="{StaticResource PixelFont}" FontWeight="Bold" FontSize="16"
+                   Foreground="#B9A7E0" IsVisible="False" IsHitTestVisible="False"/>
+
+        <!-- Sprechblase (Pixel-Look: eckig, dicker Rand) -->
+        <Border x:Name="Bubble" IsVisible="False" MaxWidth="320" ZIndex="10"
+                Background="#FFF8E7" BorderBrush="#2A1E3A" BorderThickness="3" Padding="10,6">
+            <StackPanel>
+                <TextBlock x:Name="BubbleText" TextWrapping="Wrap" FontSize="13"
+                           FontFamily="{StaticResource PixelFont}" Foreground="#2A1E3A"/>
+                <StackPanel x:Name="BubbleButtons" Orientation="Horizontal" HorizontalAlignment="Right"
+                            Margin="0,6,0,0" IsVisible="False">
+                    <Button x:Name="YesButton" Content="Ja" Classes="pixel" Click="Yes_Click"/>
+                    <Button x:Name="NoButton" Content="Nein" Classes="pixel" Click="No_Click"
+                            Background="#B9A7E0" Margin="6,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Canvas>
+</Window>

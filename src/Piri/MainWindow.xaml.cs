@@ -274,7 +274,9 @@ public partial class MainWindow : Window
             ? Visibility.Visible : Visibility.Collapsed;
         UpdateWeatherLayer(dt);
 
-        var panelTop = PlacePanel(spriteTop);
+        // Schirm ragt über Piri hinaus: Anzeige entsprechend höher, damit sie nie verdeckt wird
+        var overhang = UmbrellaImage.Visibility == Visibility.Visible ? Math.Max(0, -Canvas.GetTop(UmbrellaImage)) : 0;
+        var panelTop = PlacePanel(spriteTop - overhang);
 
         Canvas.SetLeft(Zzz, _walk.X + (_walk.Direction > 0 ? 6 : PiriHost.Width - 30));
         Canvas.SetTop(Zzz, spriteTop + 30 - (_time * 6 % 12));
@@ -662,6 +664,7 @@ public partial class MainWindow : Window
         {
             if (_perch != PerchState.Ground) BackToGround();
             WeatherLayer.Visibility = Visibility.Collapsed;
+            UmbrellaImage.Visibility = Visibility.Collapsed;
             // Animation komplett anhalten: kein Neuzeichnen mehr in jedem Bild.
             CompositionTarget.Rendering -= OnFrame;
             if (_openQuestion != null) AnswerQuestion(false, timedOut: true);

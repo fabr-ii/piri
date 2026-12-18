@@ -27,7 +27,10 @@ public static class Updates
 
     public static bool IsNewer(Version latest, Version current) => Normalize(latest) > Normalize(current);
 
-    public static ReleaseInfo? ParseLatest(string json)
+    public static ReleaseInfo? ParseLatest(string json) => ParseLatest(json, AssetName);
+
+    /// <param name="assetName">Welche Datei aus dem Release gebraucht wird (je Betriebssystem eine andere).</param>
+    public static ReleaseInfo? ParseLatest(string json, string assetName)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -39,7 +42,7 @@ public static class Updates
         if (version == null || !root.TryGetProperty("assets", out var assets)) return null;
 
         var zip = assets.EnumerateArray()
-            .Where(a => string.Equals(a.GetProperty("name").GetString(), AssetName, StringComparison.OrdinalIgnoreCase))
+            .Where(a => string.Equals(a.GetProperty("name").GetString(), assetName, StringComparison.OrdinalIgnoreCase))
             .Select(a => a.GetProperty("browser_download_url").GetString())
             .FirstOrDefault();
         if (string.IsNullOrEmpty(zip)) return null;

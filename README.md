@@ -1,6 +1,7 @@
 # Piri
 
-Piri ist ein kleiner, verschlafener Desktop-Begleiter für Windows. Er läuft auf dem Zweitbildschirm
+Piri ist ein kleiner, verschlafener Desktop-Begleiter für Windows (und als eigene Version auch für
+Mac und Linux, siehe unten). Er läuft auf dem Zweitbildschirm
 hin und her, sagt jede halbe Stunde die Uhrzeit an und soll bald den PC überwachen.
 
 ![Piri](docs/piri-frames.png)
@@ -37,6 +38,53 @@ Sprechblase. Erst nach „Updaten“ lädt er sie, startet kurz neu und ist wied
 bleiben erhalten. Von Hand: Rechtsklick → „Nach Updates suchen“. Beim Zocken fragt er nicht.
 
 Beenden: Rechtsklick auf Piri → „Piri beenden“, oder über das Symbol unten rechts in der Taskleiste.
+
+## Piri für Mac und Linux
+
+Die Hauptversion ist die Windows-Version. Für Mac und Linux gibt es eine **eigene Version** (`src/Piri.Desktop`),
+die so viel wie möglich gleich macht. Was dort fehlt oder eingeschränkt ist, steht in der Tabelle unten und
+in Piris Menü unter **„Was kann ich hier nicht?“**.
+
+> Die Mac- und Linux-Version wird automatisch gebaut und getestet, wurde aber noch nicht auf einem echten
+> Mac oder Linux-PC ausprobiert. Wenn etwas komisch aussieht: Bescheid sagen.
+
+**Mac (ab macOS 12):**
+1. Unter **Releases** `Piri-osx-arm64.zip` (Mac mit M1/M2/M3/M4) oder `Piri-osx-x64.zip` (ältere Intel-Macs) laden.
+2. Entpacken und `Piri.app` in den Ordner **Programme** ziehen.
+3. Beim ersten Mal: Rechtsklick auf `Piri.app` → **Öffnen** → **Öffnen**. Klappt das nicht:
+   Systemeinstellungen → **Datenschutz & Sicherheit** → ganz unten **„Dennoch öffnen“**. (Piri ist nicht bei Apple signiert.)
+4. Bei der Musik fragt der Mac einmal, ob Piri Spotify/Musik „steuern“ darf. Piri liest nur, was läuft.
+
+**Linux (64 Bit, z. B. Ubuntu, Fedora, Mint):**
+1. Unter **Releases** `Piri-linux-x64.tar.gz` laden.
+2. Entpacken: `tar -xzf Piri-linux-x64.tar.gz` und starten: `./Piri/Piri`
+3. Braucht X11 oder XWayland (bei Ubuntu & Co. normal da) und einen Desktop mit Transparenz (GNOME, KDE, Cinnamon …).
+4. Optional: `playerctl` für die Musik-Anzeige, `nvidia-smi` (kommt mit dem NVIDIA-Treiber) für NVIDIA-Grafikkarten.
+   Bei GNOME braucht das Symbol oben die Erweiterung „AppIndicator“.
+
+### Was geht wo?
+
+✅ geht · ⚠️ geht mit Einschränkung · ❌ geht (noch) nicht
+
+| Funktion | Windows | Mac | Linux |
+|---|---|---|---|
+| Figur, Laufen, Hochheben, Schlafen, Nacht-Modus | ✅ | ✅ | ✅ |
+| Uhrzeit, Durst, Sterne, Outfits, eigene Skins | ✅ | ✅ | ✅ |
+| CPU-, RAM- und Festplatten-Anzeige | ✅ | ✅ | ✅ |
+| Vorschläge (Programm schließen, Temp aufräumen …) | ✅ | ✅ | ✅ |
+| Grafikkarten-Auslastung | ✅ | ❌ | ⚠️ AMD/Intel, NVIDIA nur mit `nvidia-smi` |
+| CPU-Temperatur | ⚠️ nur mit Core Temp | ❌ (macOS gibt sie nur mit Admin-Rechten her) | ✅ ohne Extra-Programm |
+| Grafikkarten-Temperatur | ✅ | ❌ | ⚠️ AMD direkt, NVIDIA mit `nvidia-smi` |
+| Musik „läuft gerade“ + Mitwippen | ✅ alles, was Windows kennt | ⚠️ nur Spotify und Apple Music | ⚠️ mit `playerctl` |
+| Wetter-Look (Sonnenbrille, Schirm, Schnee) | ✅ | ⚠️ Brille und Schirm, kein Schnee | ⚠️ Brille und Schirm, kein Schnee |
+| Auf Fenster klettern | ✅ | ❌ | ❌ |
+| Gaming-Modus (Vollbild erkennen) | ✅ | ❌ | ❌ |
+| Hinterherschauen zur Maus, Durchklicken | ✅ | ✅ | ⚠️ nur X11/XWayland |
+| Immer im Vordergrund | ✅ | ✅ | ⚠️ unter GNOME-Wayland nicht immer |
+| Symbol in der Taskleiste / Menüleiste | ✅ | ✅ | ⚠️ GNOME braucht AppIndicator |
+| Mit dem System starten | ✅ | ✅ | ✅ |
+| Selbst-Update | ✅ | ✅ | ✅ |
+| Wetter, Claude-Hilfe | ✅ | ✅ | ✅ |
 
 ## Was Piri schon kann
 
@@ -115,5 +163,7 @@ Piri macht **nie** etwas an deinem PC ohne deine ausdrückliche Bestätigung. Er
 - `src/Piri` – die Windows-App (C#, .NET 8, WPF)
 - `tools/make_icon.py` – baut `src/Piri/piri.ico` (Exe- und Tray-Icon) aus Piris Pixelart
 - `src/Piri.Core` – Logik ohne Fenster (testbar auf jedem System)
-- `tests/Piri.Core.Tests` – Tests
-- `.github/workflows/ci.yml` – baut, testet und veröffentlicht bei jedem Push auf `main` ein Release `v0.2.<Laufnummer>`, das Piris Update-Suche findet
+- `src/Piri.Desktop` – die eigene Mac/Linux-Version (C#, .NET 8, Avalonia)
+- `tests/Piri.Core.Tests` – Tests der Logik (laufen auf Windows, Mac und Linux)
+- `tests/Piri.Desktop.Tests` – Tests der Mac/Linux-Version (PC-Werte, Updates)
+- `.github/workflows/ci.yml` – baut, testet und veröffentlicht bei jedem Push auf `main` ein Release `v0.2.<Laufnummer>` mit Downloads für Windows, Mac und Linux, das Piris Update-Suche findet

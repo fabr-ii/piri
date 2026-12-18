@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Piri.Desktop.AskWindow"
+        Title="Frag Piri" SystemDecorations="None" Topmost="True" ShowInTaskbar="False" CanResize="False"
+        SizeToContent="WidthAndHeight" Background="Transparent" TransparencyLevelHint="Transparent">
+    <Border Background="#FFF8E7" BorderBrush="#2A1E3A" BorderThickness="3" Padding="10">
+        <StackPanel Width="300">
+            <TextBlock Text="Frag Piri etwas:" FontFamily="{StaticResource PixelFont}" FontWeight="Bold" Foreground="#2A1E3A" Margin="0,0,0,6"/>
+            <TextBox x:Name="Input" FontFamily="{StaticResource PixelFont}" FontSize="13" Padding="4" BorderBrush="#2A1E3A"
+                     BorderThickness="2" KeyDown="Input_KeyDown"/>
+            <TextBlock Text="Enter = fragen · Esc = abbrechen" FontFamily="{StaticResource PixelFont}" FontSize="10"
+                       Foreground="#6B5A7A" Margin="0,4,0,0"/>
+        </StackPanel>
+    </Border>
+</Window>
