@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]   # macOS testet der Mac-Job selbst (nur eine Mac-Maschine nötig)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -105,11 +105,11 @@ jobs:
           path: publish/Piri-linux-x64.tar.gz
 
   # ---------- macOS (Avalonia) ----------
+  # Ein einziger Mac-Job (Tests + Apple-Chip + Intel): GitHub hat nur wenige Mac-Maschinen frei,
+  # mehrere Mac-Jobs gleichzeitig blieben sonst in der Warteschlange hängen.
   mac:
-    strategy:
-      matrix:
-        rid: [osx-arm64, osx-x64]   # Apple-Chip (M1 …) und ältere Intel-Macs
     runs-on: macos-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -117,15 +117,19 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Publish Piri für Mac
-        run: >
-          dotnet publish src/Piri.Desktop/Piri.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained true
-          -p:PublishSingleFile=false -p:DebugType=none -p:Version=${{ env.PIRI_VERSION }}
-          -o publish/Piri.app/Contents/MacOS
+      - name: Test Piri.Core
+        run: dotnet test tests/Piri.Core.Tests -c Release
 
-      - name: Piri.app bauen
+      - name: Test Mac/Linux-App
+        run: dotnet test tests/Piri.Desktop.Tests -c Release --blame-hang-timeout 3m
+
+      - name: Piri.app bauen (Apple-Chip und Intel)
         run: |
-          APP=publish/Piri.app
+          for RID in osx-arm64 osx-x64; do
+          dotnet publish src/Piri.Desktop/Piri.Desktop.csproj -c Release -r $RID --self-contained true \
+            -p:PublishSingleFile=false -p:DebugType=none -p:Version=${PIRI_VERSION} \
+            -o publish/$RID/Piri.app/Contents/MacOS
+          APP=publish/$RID/Piri.app
           mkdir -p "$APP/Contents/Resources" piri.iconset
           SRC=src/Piri.Desktop/Assets/piri.png
           for s in 16 32 128 256; do
@@ -157,12 +161,14 @@ jobs:
           chmod +x "$APP/Contents/MacOS/Piri"
           # Ohne Apple-Entwicklerkonto: "ad-hoc" signieren, damit macOS die App überhaupt startet
           codesign --force --deep --sign - "$APP"
-          ditto -c -k --keepParent "$APP" "publish/Piri-${{ matrix.rid }}.zip"
+          ditto -c -k --keepParent "$APP" "publish/Piri-$RID.zip"
+          rm -rf piri.iconset
+          done
 
       - uses: actions/upload-artifact@v4
         with:
-          name: release-${{ matrix.rid }}
-          path: publish/Piri-${{ matrix.rid }}.zip
+          name: release-osx
+          path: publish/Piri-osx-*.zip
 
   # ---------- Release ----------
   # Bei jedem Push auf main: neue Version für alle Systeme veröffentlichen. Piri findet sie darüber
