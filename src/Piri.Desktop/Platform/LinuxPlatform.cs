@@ -77,15 +77,19 @@ internal sealed class LinuxPlatform : IPlatform
 
     private double? GpuPercent()
     {
-        // AMD (und manche Intel-Karten) melden die Auslastung direkt in sysfs
+        // Eine NVIDIA-Karte ist fast immer die "richtige" (dediziert) – vor dem Grafikchip im Prozessor
+        if (Nvidia().util is { } nvidia) return nvidia;
+        // AMD (und manche Intel-Karten) melden die Auslastung direkt in sysfs; bei mehreren den höchsten Wert
+        double? busiest = null;
         try
         {
             // Nur card*/device/gpu_busy_percent lesen: sysfs hat Symlink-Schleifen, rekursiv suchen hängt sich auf
             foreach (var card in Directory.GetDirectories("/sys/class/drm", "card*"))
-                if (double.TryParse(ReadText(Path.Combine(card, "device", "gpu_busy_percent")), CultureInfo.InvariantCulture, out var v)) return v;
+                if (double.TryParse(ReadText(Path.Combine(card, "device", "gpu_busy_percent")), CultureInfo.InvariantCulture, out var v))
+                    busiest = Math.Max(busiest ?? 0, v);
         }
         catch { /* kein sysfs-Wert */ }
-        return Nvidia().util;
+        return busiest;
     }
 
     private (double? util, double? temp) Nvidia()
@@ -123,7 +127,7 @@ internal sealed class LinuxPlatform : IPlatform
             cpu ??= ThermalZone("x86_pkg_temp") ?? ThermalZone("acpitz");
         }
         catch { /* keine Sensoren */ }
-        return (cpu, gpu ?? Nvidia().temp);
+        return (cpu, Nvidia().temp ?? gpu);   // NVIDIA-Karte vor dem Grafikchip im Prozessor
     }
 
     private static double? PreferredTemp(string dir, params string[] labels)

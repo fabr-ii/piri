@@ -727,7 +727,7 @@ public partial class MainWindow : Window
     {
         if (!_gaming || _lastStats is not { } s) return;
         string T(double? t) => t is { } v ? $" {v:0}°" : "";
-        GameLine.Text = $"🎮 {GameWatcher.LastProgram ?? "Vollbild"} · CPU {s.CpuText}{T(_cpuTemp)} · GPU {s.GpuText}{T(_gpuTemp)} · RAM {s.RamPercent:0}%";
+        GameLine.Text = $"🕒 {DateTime.Now:HH:mm} · 🎮 {GameWatcher.LastProgram ?? "Vollbild"} · CPU {s.CpuText}{T(_cpuTemp)} · GPU {s.GpuText}{T(_gpuTemp)} · RAM {s.RamPercent:0}%";
         PlacePanel(ActualHeight - PiriHost.Height - GroundMargin);
 
         // Hitzewarnung bleibt auch im Spiel an.

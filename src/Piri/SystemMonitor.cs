@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -13,6 +14,9 @@ internal sealed class SystemMonitor : IDisposable
     private readonly CpuUsageCalculator _cpu = new();
     private PerformanceCounterCategory? _gpuCategory;
     private bool _gpuUnavailable;
+    private bool _gpuAdapterChecked;
+    private string? _gpuAdapter;
+    private Dictionary<string, CounterSample> _gpuSamples = new();
 
     public SystemStats Read()
     {
@@ -48,20 +52,38 @@ internal sealed class SystemMonitor : IDisposable
         }
     }
 
-    /// <summary>GPU-Auslastung wie im Task-Manager (Summe der 3D-Engines).</summary>
+    /// <summary>
+    /// GPU-Auslastung wie im Task-Manager, aber nur für die richtige Grafikkarte (z. B. NVIDIA, nicht der
+    /// Grafikchip im Prozessor). Ein Schnappschuss aller Zähler pro Sekunde; der Wert ergibt sich aus der
+    /// Differenz zum letzten Schnappschuss (ein einzelner Messwert ist bei Windows immer 0).
+    /// </summary>
     private double? ReadGpu()
     {
         if (_gpuUnavailable) return null;
         try
         {
-            _gpuCategory ??= new PerformanceCounterCategory("GPU Engine");
-            var total = 0.0;
-            foreach (var instance in _gpuCategory.GetInstanceNames().Where(n => n.EndsWith("engtype_3D", StringComparison.Ordinal)))
+            if (!_gpuAdapterChecked)
             {
-                using var counter = new PerformanceCounter("GPU Engine", "Utilization Percentage", instance, readOnly: true);
-                total += counter.NextValue();
+                _gpuAdapterChecked = true;
+                _gpuAdapter = GraphicsAdapters.DedicatedKey(out _);
             }
-            return Math.Clamp(total, 0, 100);
+            _gpuCategory ??= new PerformanceCounterCategory("GPU Engine");
+            var data = _gpuCategory.ReadCategory()["Utilization Percentage"];
+            var now = new Dictionary<string, CounterSample>();
+            var values = new List<(string, double)>();
+            if (data != null)
+            {
+                foreach (InstanceData instance in data.Values)
+                {
+                    now[instance.InstanceName] = instance.Sample;
+                    if (_gpuSamples.TryGetValue(instance.InstanceName, out var before))
+                        values.Add((instance.InstanceName, CounterSample.Calculate(before, instance.Sample)));
+                }
+            }
+            var first = _gpuSamples.Count == 0;
+            _gpuSamples = now;
+            if (first) return 0;   // erster Schnappschuss: noch kein Vergleich möglich
+            return GpuUsage.Pick(GpuUsage.PerAdapter(values), _gpuAdapter) ?? 0;
         }
         catch
         {
